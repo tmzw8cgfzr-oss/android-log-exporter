@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Android 日志导出工具 - Windows 风格预览</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --win-bg: #f0f0f0;
+      --panel-bg: #f5f5f5;
+      --input-bg: #ffffff;
+      --line: #8d8d8d;
+      --line-dark: #4d4d4d;
+      --text: #1a1a1a;
+      --muted: #666;
+      --green: #16823b;
+      --green-button: #36ad59;
+      --green-button-dark: #278744;
+      --red: #b42318;
+      --focus: #2b78c5;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      background: #d8d8d8;
+      color: var(--text);
+      font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.35;
+    }
+
+    button, input, select { font: inherit; }
+
+    button {
+      min-height: 32px;
+      padding: 3px 12px;
+      color: #181818;
+      background: linear-gradient(#ffffff, #e1e1e1);
+      border: 1px solid #888;
+      border-radius: 2px;
+      box-shadow: inset 0 0 0 1px #fff, 0 1px 1px rgb(0 0 0 / 15%);
+      cursor: pointer;
+    }
+
+    button:hover { background: linear-gradient(#ffffff, #d4e8f7); border-color: #4382b8; }
+    button:active { box-shadow: inset 0 1px 2px rgb(0 0 0 / 20%); transform: translateY(1px); }
+    button:disabled,
+    button:disabled:hover,
+    button:disabled:active {
+      color: #999;
+      background: linear-gradient(#eeeeee, #d8d8d8);
+      border-color: #b8b8b8;
+      box-shadow: inset 0 0 0 1px #f7f7f7;
+      cursor: default;
+      transform: none;
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 1px solid var(--focus); outline-offset: 1px; }
+
+    .window {
+      width: min(1120px, calc(100vw - 28px));
+      min-height: calc(100vh - 28px);
+      margin: 14px auto;
+      background: var(--win-bg);
+      border: 1px solid #9a9a9a;
+      box-shadow: 0 8px 24px rgb(0 0 0 / 22%);
+    }
+
+    .titlebar {
+      height: 39px;
+      display: flex;
+      align-items: center;
+      padding: 0 9px;
+      background: linear-gradient(#fafafa, #e8e8e8);
+      border-bottom: 1px solid #c3c3c3;
+      color: #333;
+      user-select: none;
+    }
+
+    .app-icon {
+      width: 18px;
+      height: 18px;
+      margin-right: 8px;
+      display: grid;
+      place-items: center;
+      color: #245c9b;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .title { flex: 1; font-size: 15px; }
+
+    .window-controls { display: flex; height: 100%; align-items: center; }
+    .window-control {
+      width: 40px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      color: #444;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      border-radius: 0;
+      padding: 0;
+    }
+    .window-control:hover { background: #d9eaf7; border: 0; }
+    .window-control.close:hover { color: #fff; background: #c42b1c; }
+
+    main { padding: 13px 18px 17px; }
+
+    .section { margin: 0 0 16px; }
+    .section-title {
+      margin: 0 0 6px 5px;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: .01em;
+    }
+    .section-body {
+      padding: 9px 11px;
+      border: 2px solid #3f3f3f;
+      background: var(--panel-bg);
+    }
+
+    .status-body { min-height: 57px; display: flex; align-items: center; gap: 82px; }
+    .status-item { color: var(--green); font-size: 16px; white-space: nowrap; }
+    .status-item strong { font-size: 16px; }
+    .status-actions { margin-left: auto; display: flex; gap: 7px; }
+    .status-actions .danger { color: var(--red); }
+
+    .project-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+    .project-row label { white-space: nowrap; }
+    select, input[type="text"] {
+      height: 34px;
+      min-width: 0;
+      padding: 4px 8px;
+      color: #222;
+      background: var(--input-bg);
+      border: 1px solid #777;
+      border-radius: 1px;
+      box-shadow: inset 0 1px 2px rgb(0 0 0 / 10%);
+    }
+    select { width: 180px; }
+    .project-row .spacer { flex: 1; }
+
+    .log-row {
+      display: grid;
+      grid-template-columns: 212px minmax(0, 1fr);
+      gap: 7px;
+      align-items: center;
+      margin: 5px 0;
+    }
+    .check-label { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+    .check-label input { width: 16px; height: 16px; accent-color: #176a35; }
+    .log-row input[type="text"] { width: 100%; }
+    .row-action { display: none; align-items: center; justify-content: center; }
+    .row-action input { width: 16px; height: 16px; margin: 0; accent-color: #176a35; }
+    #logTypes.selection-clear .log-row,
+    #logTypes.selection-delete .log-row { grid-template-columns: 212px minmax(0, 1fr) 30px; }
+    #logTypes.selection-clear .clear-action,
+    #logTypes.selection-delete .delete-action { display: flex; }
+    .log-content { display: block; }
+    .log-type-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .action-pair {
+      display: flex;
+      flex: 0 0 122px;
+      width: 122px;
+      gap: 4px;
+    }
+    .action-pair > button {
+      flex: 1 1 0;
+      min-width: 0;
+      padding-left: 5px;
+      padding-right: 5px;
+    }
+    .log-type-actions #addLogBtn { color: #185f95; }
+
+    .path-row { display: flex; gap: 8px; }
+    .path-row input { flex: 1; }
+
+    .schedule-row { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+    .schedule-row label { white-space: nowrap; }
+    .number-input { width: 70px; }
+    .unit { margin-right: 8px; }
+    .primary { color: #fff; background: linear-gradient(#42ba62, var(--green-button)); border-color: #218140; text-shadow: 0 -1px rgb(0 0 0 / 20%); }
+    .primary:hover { color: #fff; background: linear-gradient(#53c771, var(--green-button-dark)); border-color: #1d6e36; }
+    .primary.active { background: linear-gradient(#d85c50, #ba382b); border-color: #8f271d; }
+
+    .log-section { margin-bottom: 0; }
+    .runtime {
+      height: 250px;
+      overflow: auto;
+      padding: 8px 10px;
+      color: #1d1d1d;
+      background: #fff;
+      border: 1px solid #777;
+      box-shadow: inset 0 1px 2px rgb(0 0 0 / 10%);
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 13px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+    .runtime .ok { color: #16733a; }
+    .runtime .muted { color: #666; }
+    .runtime .warn { color: #8a5b00; }
+
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      color: #fff;
+      background: #333;
+      border: 1px solid #111;
+      box-shadow: 0 3px 12px rgb(0 0 0 / 25%);
+    }
+    .toast.show { display: flex; }
+    .toast button { min-height: 26px; padding: 2px 9px; color: #fff; background: #176a35; border-color: #7cc28d; box-shadow: none; }
+    .toast button:hover { background: #218747; }
+    .toast button[hidden] { display: none; }
+
+    .dialog-overlay {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgb(0 0 0 / 22%);
+      z-index: 10;
+    }
+    .dialog-overlay[hidden] { display: none; }
+    .dialog {
+      width: min(390px, calc(100vw - 32px));
+      padding: 18px;
+      background: var(--win-bg);
+      border: 1px solid #777;
+      box-shadow: 0 6px 22px rgb(0 0 0 / 30%);
+    }
+    .dialog h3 { margin: 0 0 14px; font-size: 16px; }
+    .dialog label { display: block; margin-bottom: 6px; }
+    .dialog input { width: 100%; margin-bottom: 16px; }
+    .dialog-actions { display: flex; justify-content: center; gap: 8px; }
+    @media (max-width: 760px) {
+      .window { width: calc(100vw - 12px); margin: 6px auto; }
+      main { padding: 11px 10px 14px; }
+      .status-body { gap: 16px; flex-wrap: wrap; }
+      .status-actions { margin-left: 0; }
+      .log-row { grid-template-columns: 1fr; gap: 4px; }
+      #logTypes.selection-clear .log-row,
+      #logTypes.selection-delete .log-row { grid-template-columns: minmax(0, 1fr) 30px; }
+      .log-row .check-label, .log-row input[type="text"] { grid-column: 1 / -1; }
+      .project-row, .path-row, .schedule-row { flex-wrap: wrap; }
+      select { width: 100%; }
+      .project-row .spacer { display: none; }
+      .runtime { height: 240px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="window" role="application" aria-label="Android 日志导出工具">
+    <div class="titlebar">
+      <div class="app-icon">◒</div>
+      <div class="title">Android 日志导出工具</div>
+      <div class="window-controls" aria-hidden="true">
+        <button class="window-control" type="button">−</button>
+        <button class="window-control" type="button">□</button>
+        <button class="window-control close" type="button">×</button>
+      </div>
+    </div>
+
+    <main>
+      <section class="section">
+        <h2 class="section-title">设备状态</h2>
+        <div class="section-body status-body">
+          <div class="status-item" id="adbStatus">adb: <strong>检测中…</strong></div>
+          <div class="status-item" id="deviceStatus">设备: <strong>检测中…</strong></div>
+          <div class="status-actions">
+            <button type="button" id="refreshBtn">刷新</button>
+            <button type="button" class="danger" id="resetBtn">重置</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">日志类型选择</h2>
+        <div class="section-body">
+          <div class="project-row">
+            <label for="project">当前项目:</label>
+            <select id="project">
+              <option>Example Project</option>
+            </select>
+            <button type="button" id="addProjectBtn">添加项目</button>
+            <button type="button" id="renameBtn">重命名</button>
+            <div class="action-pair">
+              <button type="button" id="clearLogsBtn">清空目录日志</button>
+              <button type="button" id="clearConfirmBtn" hidden disabled>清空</button>
+            </div>
+            <span class="spacer"></span>
+          </div>
+
+          <div class="log-content">
+            <div id="logTypes">
+            <div class="log-row" data-key="example_log_a" data-pull-type="directory">
+              <label class="check-label"><input class="export-choice" type="checkbox" />示例日志 A</label>
+              <input type="text" value="/example/device/logs/log_a" aria-label="示例日志 A 设备路径" />
+              <label class="row-action clear-action"><input class="clear-choice" type="checkbox" aria-label="示例日志 A 清空选择" /></label>
+              <label class="row-action delete-action"><input class="delete-choice" type="checkbox" aria-label="示例日志 A 删除选择" /></label>
+            </div>
+            <div class="log-row" data-key="example_log_b" data-pull-type="tar">
+              <label class="check-label"><input class="export-choice" type="checkbox" />示例日志 B</label>
+              <input type="text" value="/example/device/logs/log_b" aria-label="示例日志 B 设备路径" />
+              <label class="row-action clear-action"><input class="clear-choice" type="checkbox" aria-label="示例日志 B 清空选择" /></label>
+              <label class="row-action delete-action"><input class="delete-choice" type="checkbox" aria-label="示例日志 B 删除选择" /></label>
+            </div>
+            <div class="log-row" data-key="example_log_c" data-pull-type="tar">
+              <label class="check-label"><input class="export-choice" type="checkbox" />示例日志 C</label>
+              <input type="text" value="/example/device/logs/log_c" aria-label="示例日志 C 设备路径" />
+              <label class="row-action clear-action"><input class="clear-choice" type="checkbox" aria-label="示例日志 C 清空选择" /></label>
+              <label class="row-action delete-action"><input class="delete-choice" type="checkbox" aria-label="示例日志 C 删除选择" /></label>
+            </div>
+            <div class="log-row" data-key="example_log_d" data-pull-type="tar">
+              <label class="check-label"><input class="export-choice" type="checkbox" />示例日志 D</label>
+              <input type="text" value="/example/device/logs/log_d" aria-label="示例日志 D 设备路径" />
+              <label class="row-action clear-action"><input class="clear-choice" type="checkbox" aria-label="示例日志 D 清空选择" /></label>
+              <label class="row-action delete-action"><input class="delete-choice" type="checkbox" aria-label="示例日志 D 删除选择" /></label>
+            </div>
+            </div>
+          </div>
+          <div class="log-type-actions">
+            <button type="button" id="addLogBtn">＋ 添加日志类型</button>
+            <div class="action-pair">
+              <button type="button" id="deleteLogBtn">删除日志类型</button>
+              <button type="button" id="deleteConfirmBtn" hidden disabled>删除</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">本地保存路径</h2>
+        <div class="section-body path-row">
+          <input id="savePath" type="text" value="C:/Users/Lenovo/Desktop" aria-label="本地保存路径" />
+          <button type="button" id="browseBtn">浏览…</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">定时导出设置</h2>
+        <div class="section-body schedule-row">
+          <label for="interval">导出间隔:</label>
+          <input id="interval" class="number-input" type="number" min="5" max="120" step="5" value="30" />
+          <span class="unit">分钟</span>
+          <button type="button" id="scheduleBtn">开始定时</button>
+          <button type="button" class="primary" id="exportBtn">立即导出</button>
+        </div>
+      </section>
+
+      <section class="section log-section">
+        <h2 class="section-title">运行日志</h2>
+        <div class="section-body">
+          <div class="runtime" id="runtime" role="log" aria-live="polite"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status">
+    <span id="toastMessage"></span>
+    <button type="button" id="toastUndoBtn" hidden>撤销</button>
+  </div>
+  <div class="dialog-overlay" id="dialogOverlay" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+      <h3 id="dialogTitle">输入</h3>
+      <label id="dialogLabel" for="dialogInput">内容:</label>
+      <input id="dialogInput" type="text" />
+      <div class="dialog-actions">
+        <button type="button" id="dialogOk">确定</button>
+        <button type="button" id="dialogCancel">取消</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const runtime = document.querySelector('#runtime');
+    const toast = document.querySelector('#toast');
+    const toastMessage = document.querySelector('#toastMessage');
+    const toastUndoBtn = document.querySelector('#toastUndoBtn');
+    let defaultSavePath = 'C:/Users/Lenovo/Desktop';
+    let pendingDelete = null;
+
+    function now() {
+      return new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    }
+
+    function addLog(message, className = '') {
+      const line = document.createElement('div');
+      const timestamp = document.createElement('span');
+      timestamp.className = 'muted';
+      timestamp.textContent = '[' + now() + ']';
+      const text = document.createElement('span');
+      if (className) text.className = className;
+      text.textContent = '   ' + message;
+      line.append(timestamp, text);
+      runtime.appendChild(line);
+      runtime.scrollTop = runtime.scrollHeight;
+    }
+
+    function clearToastTimers() {
+      window.clearTimeout(showToast.timer);
+      window.clearTimeout(showUndoToast.timer);
+      window.clearInterval(showUndoToast.interval);
+    }
+
+    function hideToast() {
+      clearToastTimers();
+      toast.classList.remove('show');
+      toastUndoBtn.hidden = true;
+    }
+
+    function showToast(message) {
+      clearToastTimers();
+      pendingDelete = null;
+      toastMessage.textContent = message;
+      toastUndoBtn.hidden = true;
+      toast.classList.add('show');
+      showToast.timer = window.setTimeout(hideToast, 2200);
+    }
+
+    function showUndoToast(message) {
+      clearToastTimers();
+      let remaining = 5;
+      toastMessage.textContent = message;
+      toastUndoBtn.hidden = false;
+      toastUndoBtn.textContent = '撤销 (5)';
+      toastUndoBtn.onclick = () => undoLastDelete();
+      toast.classList.add('show');
+      showUndoToast.interval = window.setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          pendingDelete = null;
+          hideToast();
+          return;
+        }
+        toastUndoBtn.textContent = '撤销 (' + remaining + ')';
+      }, 1000);
+      showUndoToast.timer = window.setTimeout(() => {
+        pendingDelete = null;
+        hideToast();
+      }, 5000);
+    }
+
+    const dialogOverlay = document.querySelector('#dialogOverlay');
+    const dialogTitle = document.querySelector('#dialogTitle');
+    const dialogLabel = document.querySelector('#dialogLabel');
+    const dialogInput = document.querySelector('#dialogInput');
+    let dialogResolve = null;
+
+    function askText(title, label, initial = '') {
+      dialogTitle.textContent = title;
+      dialogLabel.textContent = label;
+      dialogInput.value = initial;
+      dialogOverlay.hidden = false;
+      window.setTimeout(() => dialogInput.focus(), 0);
+      return new Promise(resolve => { dialogResolve = resolve; });
+    }
+
+    function closeTextDialog(value) {
+      dialogOverlay.hidden = true;
+      if (dialogResolve) dialogResolve(value);
+      dialogResolve = null;
+    }
+
+    document.querySelector('#dialogOk').addEventListener('click', () => closeTextDialog(dialogInput.value.trim()));
+    document.querySelector('#dialogCancel').addEventListener('click', () => closeTextDialog(''));
+    dialogInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter') closeTextDialog(dialogInput.value.trim());
+      if (event.key === 'Escape') closeTextDialog('');
+    });
+
+    const projectSelect = document.querySelector('#project');
+    const logTypesContainer = document.querySelector('#logTypes');
+    const projectStorageKey = 'road-testing-preview-v5';
+    const defaultProject = {
+      types: [
+        { key: 'example_log_a', label: '示例日志 A', path: '/example/device/logs/log_a', pullType: 'directory', enabled: false },
+        { key: 'example_log_b', label: '示例日志 B', path: '/example/device/logs/log_b', pullType: 'tar', enabled: false },
+        { key: 'example_log_c', label: '示例日志 C', path: '/example/device/logs/log_c', pullType: 'tar', enabled: false },
+        { key: 'example_log_d', label: '示例日志 D', path: '/example/device/logs/log_d', pullType: 'tar', enabled: false },
+      ],
+    };
+    const defaultLabels = {
+      example_log_a: '示例日志 A',
+      example_log_b: '示例日志 B',
+      example_log_c: '示例日志 C',
+      example_log_d: '示例日志 D',
+    };
+    let currentProject = 'Example Project';
+    let projects = { 'Example Project': JSON.parse(JSON.stringify(defaultProject)) };
+    let selectionMode = '';
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(projectStorageKey) || 'null');
+      if (saved && saved.projects && saved.projects['Example Project']) {
+        projects = saved.projects;
+        currentProject = saved.currentProject && projects[saved.currentProject] ? saved.currentProject : 'Example Project';
+      }
+    } catch (error) {
+      projects = { 'Example Project': JSON.parse(JSON.stringify(defaultProject)) };
+      currentProject = 'Example Project';
+    }
+
+    Object.values(projects).forEach(project => {
+      project.types = (project.types || []).map(type => ({
+        ...type,
+        label: defaultLabels[type.key] || type.label,
+      }));
+    });
+
+    function readRenderedTypes() {
+      return [...logTypesContainer.querySelectorAll('.log-row')].map(row => ({
+        key: row.dataset.key,
+        label: row.querySelector('.check-label').textContent.trim(),
+        path: row.querySelector('input[type="text"]').value.trim(),
+        pullType: row.dataset.pullType || 'tar',
+        enabled: row.querySelector('.export-choice').checked,
+      }));
+    }
+
+    function persistProjects() {
+      localStorage.setItem(projectStorageKey, JSON.stringify({ currentProject, projects }));
+    }
+
+    function persistCurrentProject() {
+      if (projects[currentProject]) projects[currentProject].types = readRenderedTypes();
+      persistProjects();
+    }
+
+    function renderProjectOptions() {
+      projectSelect.replaceChildren();
+      Object.keys(projects).forEach(name => {
+        const option = document.createElement('option');
+        option.value = name;
+        option.textContent = name;
+        projectSelect.appendChild(option);
+      });
+      projectSelect.value = currentProject;
+    }
+
+    function renderLogTypes() {
+      logTypesContainer.replaceChildren();
+      logTypesContainer.classList.toggle('selection-clear', selectionMode === 'clear');
+      logTypesContainer.classList.toggle('selection-delete', selectionMode === 'delete');
+      const types = (projects[currentProject] && projects[currentProject].types) || [];
+      types.forEach(type => {
+        const row = document.createElement('div');
+        row.className = 'log-row';
+        row.dataset.key = type.key;
+        row.dataset.pullType = type.pullType || 'tar';
+
+        const label = document.createElement('label');
+        label.className = 'check-label';
+        const checkbox = document.createElement('input');
+        checkbox.className = 'export-choice';
+        checkbox.type = 'checkbox';
+        checkbox.checked = Boolean(type.enabled);
+        label.append(checkbox, document.createTextNode(type.label));
+
+        const path = document.createElement('input');
+        path.type = 'text';
+        path.value = type.path || '';
+        path.setAttribute('aria-label', type.label + '设备路径');
+
+        row.append(label, path);
+        checkbox.addEventListener('change', persistCurrentProject);
+        path.addEventListener('input', persistCurrentProject);
+        if (selectionMode === 'clear') {
+          const action = document.createElement('label');
+          action.className = 'row-action clear-action';
+          const choice = document.createElement('input');
+          choice.className = 'clear-choice';
+          choice.type = 'checkbox';
+          choice.setAttribute('aria-label', type.label + '清空选择');
+          action.appendChild(choice);
+          choice.addEventListener('change', updateActionButtons);
+          row.appendChild(action);
+        } else if (selectionMode === 'delete') {
+          const action = document.createElement('label');
+          action.className = 'row-action delete-action';
+          const choice = document.createElement('input');
+          choice.className = 'delete-choice';
+          choice.type = 'checkbox';
+          choice.setAttribute('aria-label', type.label + '删除选择');
+          action.appendChild(choice);
+          choice.addEventListener('change', updateActionButtons);
+          row.appendChild(action);
+        }
+        logTypesContainer.appendChild(row);
+      });
+      updateActionButtons();
+    }
+
+    function updateActionButtons() {
+      const clearButton = document.querySelector('#clearLogsBtn');
+      const clearConfirmButton = document.querySelector('#clearConfirmBtn');
+      const deleteButton = document.querySelector('#deleteLogBtn');
+      const deleteConfirmButton = document.querySelector('#deleteConfirmBtn');
+      const clearSelected = Boolean(logTypesContainer.querySelector('.clear-choice:checked'));
+      const deleteSelected = Boolean(logTypesContainer.querySelector('.delete-choice:checked'));
+      if (selectionMode === 'clear') {
+        clearButton.textContent = '取消';
+        clearButton.disabled = false;
+        clearConfirmButton.hidden = false;
+        clearConfirmButton.disabled = !clearSelected;
+        deleteButton.textContent = '删除日志类型';
+        deleteButton.disabled = false;
+        deleteConfirmButton.hidden = true;
+      } else if (selectionMode === 'delete') {
+        clearButton.textContent = '清空目录日志';
+        clearButton.disabled = false;
+        clearConfirmButton.hidden = true;
+        deleteButton.textContent = '取消';
+        deleteButton.disabled = false;
+        deleteConfirmButton.hidden = false;
+        deleteConfirmButton.disabled = !deleteSelected;
+      } else {
+        clearButton.textContent = '清空目录日志';
+        clearButton.disabled = false;
+        clearConfirmButton.hidden = true;
+        clearConfirmButton.disabled = true;
+        deleteButton.textContent = '删除日志类型';
+        deleteButton.disabled = false;
+        deleteConfirmButton.hidden = true;
+        deleteConfirmButton.disabled = true;
+      }
+    }
+
+    renderProjectOptions();
+    renderLogTypes();
+    persistProjects();
+
+    projectSelect.addEventListener('change', () => {
+      persistCurrentProject();
+      currentProject = projectSelect.value;
+      selectionMode = '';
+      renderLogTypes();
+      persistProjects();
+      addLog('已切换项目: ' + currentProject, 'muted');
+    });
+
+    document.querySelector('#deleteLogBtn').addEventListener('click', () => {
+      if (selectionMode === 'delete') {
+        selectionMode = '';
+        renderLogTypes();
+        addLog('已取消删除日志类型选择', 'muted');
+        return;
+      }
+      selectionMode = 'delete';
+      renderLogTypes();
+      addLog('已进入删除日志类型选择模式', 'muted');
+    });
+
+    function deleteSelectedTypes() {
+      const keys = [...logTypesContainer.querySelectorAll('.delete-choice:checked')]
+        .map(input => input.closest('.log-row').dataset.key);
+      if (!keys.length) return;
+      const currentTypes = projects[currentProject].types;
+      const deleted = currentTypes
+        .map((type, index) => ({ type, index }))
+        .filter(item => keys.includes(item.type.key));
+      const names = currentTypes
+        .filter(type => keys.includes(type.key))
+        .map(type => type.label)
+        .join('、');
+      pendingDelete = { project: currentProject, deleted };
+      projects[currentProject].types = currentTypes
+        .filter(type => !keys.includes(type.key));
+      selectionMode = '';
+      renderLogTypes();
+      persistProjects();
+      addLog('已删除日志类型: ' + names, 'ok');
+      showUndoToast('已删除：' + names);
+    }
+
+    document.querySelector('#deleteConfirmBtn').addEventListener('click', deleteSelectedTypes);
+
+    function undoLastDelete() {
+      if (!pendingDelete) return;
+      const undo = pendingDelete;
+      pendingDelete = null;
+      hideToast();
+      const project = projects[undo.project];
+      if (!project) {
+        showToast('撤销失败：项目已不存在');
+        return;
+      }
+      const existingKeys = new Set(project.types.map(type => type.key));
+      undo.deleted
+        .sort((left, right) => left.index - right.index)
+        .forEach(item => {
+          if (existingKeys.has(item.type.key)) return;
+          project.types.splice(Math.min(item.index, project.types.length), 0, item.type);
+          existingKeys.add(item.type.key);
+        });
+      if (currentProject === undo.project) {
+        selectionMode = '';
+        renderLogTypes();
+      }
+      persistProjects();
+      addLog('已撤销删除: ' + undo.deleted.map(item => item.type.label).join('、'), 'ok');
+      showToast('已撤销删除');
+    }
+
+    document.querySelector('#clearLogsBtn').addEventListener('click', () => {
+      if (selectionMode === 'clear') {
+        selectionMode = '';
+        renderLogTypes();
+        addLog('已取消清空目录日志选择', 'muted');
+        return;
+      }
+      selectionMode = 'clear';
+      renderLogTypes();
+      addLog('已进入清空目录日志选择模式', 'muted');
+    });
+
+    function clearSelectedLogs() {
+      const selectedRows = [...logTypesContainer.querySelectorAll('.clear-choice:checked')]
+        .map(input => input.closest('.log-row'));
+      if (!selectedRows.length) return;
+      const rows = selectedRows.map(row => ({
+        label: row.querySelector('.check-label').textContent.trim(),
+        devicePath: row.querySelector('input[type="text"]').value.trim(),
+      }));
+      const missingPath = rows.filter(item => !item.devicePath);
+      if (missingPath.length) {
+        addLog('以下清空目录日志设备路径为空: ' + missingPath.map(item => item.label).join('、'), 'warn');
+        showToast('请补全要清空目录日志的设备路径');
+        return;
+      }
+      addLog('已选择清空目录日志: ' + rows.map(item => item.label).join('、'), 'warn');
+      showToast('设备目录批量清空请在设备侧手动执行');
+      selectionMode = '';
+      renderLogTypes();
+    }
+
+    document.querySelector('#clearConfirmBtn').addEventListener('click', clearSelectedLogs);
+
+    function renderStatus(data) {
+      const adb = document.querySelector('#adbStatus');
+      const device = document.querySelector('#deviceStatus');
+      adb.innerHTML = 'adb: <strong>' + (data.adb_available ? '✓ 可用' : '✗ 未找到') + '</strong>';
+      device.innerHTML = '设备: <strong>' + (data.device_connected ? '✓ 已连接' : '✗ 未连接') + '</strong>';
+      adb.style.color = data.adb_available ? 'var(--green)' : 'var(--red)';
+      device.style.color = data.device_connected ? 'var(--green)' : 'var(--red)';
+      const path = document.querySelector('#savePath');
+      if (data.default_save_path) {
+        defaultSavePath = data.default_save_path;
+        if (path.value === 'C:/Users/Lenovo/Desktop') path.value = defaultSavePath;
+      }
+    }
+
+    async function refreshStatus() {
+      const response = await fetch('/api/status', { cache: 'no-store' });
+      if (!response.ok) throw new Error('本地导出服务未启动');
+      const data = await response.json();
+      renderStatus(data);
+      return data;
+    }
+
+    refreshStatus().catch(() => {
+      document.querySelector('#adbStatus').innerHTML = 'adb: <strong>预览模式</strong>';
+      document.querySelector('#deviceStatus').innerHTML = '设备: <strong>等待本地服务</strong>';
+      document.querySelector('#adbStatus').style.color = 'var(--muted)';
+      document.querySelector('#deviceStatus').style.color = 'var(--muted)';
+    });
+
+    document.querySelector('#refreshBtn').addEventListener('click', async () => {
+      try {
+        await refreshStatus();
+        addLog('设备状态已刷新', 'ok');
+        showToast('设备状态已刷新');
+      } catch (error) {
+        addLog(error.message, 'warn');
+        showToast(error.message);
+      }
+    });
+
+    document.querySelector('#resetBtn').addEventListener('click', () => {
+      if (!window.confirm('确定要重置所有配置吗？')) return;
+      projects = { 'Example Project': JSON.parse(JSON.stringify(defaultProject)) };
+      currentProject = 'Example Project';
+      selectionMode = '';
+      renderProjectOptions();
+      renderLogTypes();
+      persistProjects();
+      document.querySelector('#savePath').value = defaultSavePath;
+      document.querySelector('#interval').value = 30;
+      addLog('配置已重置为默认状态', 'warn');
+    });
+
+    document.querySelector('#browseBtn').addEventListener('click', () => {
+      showToast('请在路径框中填写本机保存目录');
+      addLog('浏览按钮在网页中不能调用系统目录选择器，请直接填写本地路径', 'muted');
+    });
+
+    document.querySelector('#addProjectBtn').addEventListener('click', async () => {
+      const name = await askText('添加项目', '项目名称:');
+      if (!name || !name.trim()) return;
+      const projectName = name.trim();
+      if (projects[projectName]) {
+        showToast('项目已存在');
+        return;
+      }
+      persistCurrentProject();
+      selectionMode = '';
+      projects[projectName] = {
+        types: [
+          { key: 'example_log_a', label: '示例日志 A', path: '', pullType: 'directory', enabled: false },
+          { key: 'example_log_c', label: '示例日志 C', path: '', pullType: 'tar', enabled: false },
+        ],
+      };
+      currentProject = projectName;
+      renderProjectOptions();
+      renderLogTypes();
+      persistProjects();
+      addLog('已添加项目: ' + projectName + '（默认包含两个示例日志类型）', 'ok');
+    });
+
+    document.querySelector('#renameBtn').addEventListener('click', async () => {
+      const name = await askText('重命名项目', '新的项目名称:', currentProject);
+      if (!name || !name.trim()) return;
+      const newName = name.trim();
+      if (newName === currentProject) return;
+      if (projects[newName]) {
+        showToast('项目已存在');
+        return;
+      }
+      persistCurrentProject();
+      selectionMode = '';
+      projects[newName] = projects[currentProject];
+      delete projects[currentProject];
+      currentProject = newName;
+      renderProjectOptions();
+      renderLogTypes();
+      persistProjects();
+      addLog('项目已重命名为: ' + newName, 'ok');
+    });
+
+    document.querySelector('#addLogBtn').addEventListener('click', async () => {
+      const name = await askText('添加日志类型', '日志名称:');
+      if (!name) return;
+      const path = await askText('添加日志类型', '设备路径:');
+      if (!name || !path) return;
+      persistCurrentProject();
+      selectionMode = '';
+      projects[currentProject].types.push({
+        key: 'custom_' + Date.now(),
+        label: name.trim(),
+        path: path.trim(),
+        pullType: 'tar',
+        enabled: false,
+      });
+      renderLogTypes();
+      persistProjects();
+      addLog('已添加日志类型: ' + name.trim(), 'ok');
+    });
+
+    document.querySelector('#exportBtn').addEventListener('click', async () => {
+      const selected = [...document.querySelectorAll('#logTypes .export-choice:checked')];
+      if (!selected.length) {
+        addLog('当前项目未启用任何日志类型，跳过导出', 'warn');
+        showToast('请至少选择一种日志类型');
+        return;
+      }
+      const savePath = document.querySelector('#savePath').value.trim();
+      if (!savePath) {
+        addLog('本地保存路径未设置，跳过导出', 'warn');
+        showToast('请先设置本地保存路径');
+        return;
+      }
+
+      const rows = selected.map(checkbox => {
+        const row = checkbox.closest('.log-row');
+        return {
+          label: row.querySelector('.check-label').textContent.trim(),
+          devicePath: row.querySelector('input[type="text"]').value.trim(),
+          pullType: row.dataset.pullType || 'tar',
+        };
+      });
+      const missingPath = rows.filter(item => !item.devicePath);
+      if (missingPath.length) {
+        addLog('以下日志设备路径为空: ' + missingPath.map(item => item.label).join('、'), 'warn');
+        showToast('请补全选中日志的设备路径');
+        return;
+      }
+
+      const button = document.querySelector('#exportBtn');
+      button.disabled = true;
+      addLog('正在连接本地导出服务…');
+      try {
+        if (window.location.protocol === 'file:') {
+          throw new Error('请通过 http://127.0.0.1:4173/preview.html 打开，网页才能调用 adb');
+        }
+        const response = await fetch('/api/export', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ save_path: savePath, logs: rows }),
+        });
+        const data = await response.json();
+        (data.events || []).forEach(event => addLog(event.message, event.level || ''));
+        if (!response.ok || data.error) {
+          throw new Error(data.error || '导出失败');
+        }
+        showToast('导出完成');
+      } catch (error) {
+        addLog('导出失败: ' + error.message, 'warn');
+        showToast('导出失败');
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    document.querySelector('#scheduleBtn').addEventListener('click', event => {
+      const button = event.currentTarget;
+      const active = button.classList.toggle('active');
+      button.textContent = active ? '停止定时' : '开始定时';
+      addLog(active ? '定时导出已启动，间隔: ' + document.querySelector('#interval').value + ' 分钟' : '定时导出已停止', active ? 'ok' : 'muted');
+    });
+  </script>
+</body>
+</html>

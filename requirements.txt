@@ -1,0 +1,7 @@
+# Android 日志导出工具
+#
+# 本工具依赖 Python 标准库，无需额外安装第三方包。
+# 只需确保系统已安装 adb (Android Debug Bridge) 并已加入 PATH。
+#
+# 检查 adb:  adb version
+# 安装 adb:  https://developer.android.com/studio/releases/platform-tools
