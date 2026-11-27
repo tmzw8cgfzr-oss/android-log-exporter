@@ -1,933 +1,3188 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Android 日志导出工具 - Windows 风格预览</title>
-  <style>
-    :root {
-      color-scheme: light;
-      --win-bg: #f0f0f0;
-      --panel-bg: #f5f5f5;
-      --input-bg: #ffffff;
-      --line: #8d8d8d;
-      --line-dark: #4d4d4d;
-      --text: #1a1a1a;
-      --muted: #666;
-      --green: #16823b;
-      --green-button: #36ad59;
-      --green-button-dark: #278744;
-      --red: #b42318;
-      --focus: #2b78c5;
-    }
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>日志导出工具</title>
+<link rel="icon" type="image/png" href="/assets/app-icon-64.png" />
+<style>
+/* ══════════ Design Tokens ══════════ */
+:root {
+  --bg: #ffffff;
+  --bg-2: #f8fafc;
+  --text: #0f172a;
+  --text-2: #64748b;
+  --text-3: #94a3b8;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: #eff6ff;
+  --ok: #16a34a;
+  --ok-soft: #f0fdf4;
+  --warn: #ea580c;
+  --warn-soft: #fff7ed;
+  --err: #dc2626;
+  --err-soft: #fef2f2;
+  --info-soft: #eff6ff;
+  --radius: 8px;
+  --radius-sm: 6px;
+  --ctl-h: 29px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+          "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --dur: 140ms;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 12px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
 
-    * { box-sizing: border-box; }
+/* ══════════ 控件 ══════════ */
+button {
+  height: var(--ctl-h);
+  padding: 0 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background var(--dur), border-color var(--dur), color var(--dur), box-shadow var(--dur);
+}
+button:hover { background: var(--bg-2); }
+button:active { background: #eef2f7; }
+button:disabled { color: var(--text-3); cursor: not-allowed; }
+button:disabled:hover { background: var(--bg); }
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 25%);
+  border-color: var(--accent);
+}
+button.primary {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+button.primary:disabled {
+  color: #fff;
+  background: #a5c4fa;
+  border-color: #a5c4fa;
+  opacity: .8;
+}
+button.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-2);
+}
+button.ghost:hover { background: var(--bg-2); color: var(--text); }
+button.soft {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: transparent;
+  font-weight: 600;
+}
+button.soft:hover { background: #dbeafe; }
+button svg, .lbl-icon svg {
+  width: 13px; height: 13px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+input[type="text"], select {
+  height: var(--ctl-h);
+  padding: 0 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  min-width: 0;
+  transition: border-color var(--dur), box-shadow var(--dur);
+}
+select {
+  padding-right: 28px;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='%2364748b' stroke-width='1.5' fill='none' stroke-linecap='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+select::picker-icon {
+  display: none;
+}
+input[type="checkbox"] {
+  width: 14px; height: 14px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex: none;
+  transition: background var(--dur);
+}
 
-    html, body { min-height: 100%; }
+/* ══════════ 布局 ══════════ */
+.layout {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 10px 20px 12px;
+  gap: 8px;
+  overflow: hidden;
+}
 
-    body {
-      margin: 0;
-      background: #d8d8d8;
-      color: var(--text);
-      font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
-      font-size: 15px;
-      line-height: 1.35;
-    }
+/* 顶部品牌与项目栏 */
+.app-header {
+  display: flex; align-items: center; gap: 14px; flex: none;
+}
+.app-header-main {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.toolbar { display: flex; align-items: center; gap: 10px; flex: none; }
+.app-mark {
+  width: 58px; height: 58px;
+  border-radius: 13px;
+  overflow: hidden;
+  background: transparent;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: none;
+}
+.app-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.app-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
+.toolbar .spacer { flex: 1; }
+.status-item {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 26px; padding: 0 10px;
+  border-radius: 999px;
+  background: #f0fdf4; border: 1px solid #bbf7d0;
+  font-size: 12px; font-weight: 500; color: #15803d; white-space: nowrap;
+}
+.status-item .dot { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; }
+.status-item.bad { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.status-item.bad .dot { background: #dc2626; }
+.refresh-btn {
+  width: 28px; height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-2);
+}
+.refresh-btn:hover { background: var(--bg-2); color: var(--accent); border-color: #cbd5e1; }
+.refresh-btn svg { width: 15px; height: 15px; }
 
-    button, input, select { font: inherit; }
+/* 项目行 */
+.project-bar { display: flex; align-items: center; gap: 10px; flex: none; }
+.project-bar .lbl { font-size: 12px; color: var(--text-2); flex: none; }
+.select-wrap { position: relative; display: inline-flex; align-items: center; }
+.select-wrap .lbl-icon {
+  position: absolute; left: 11px;
+  color: var(--text-2);
+  display: inline-flex;
+  pointer-events: none;
+}
+.select-wrap select {
+  padding: 0 28px 0 30px;
+  width: auto; min-width: 96px; max-width: 220px;
+  font-weight: 600;
+  line-height: calc(var(--ctl-h) - 2px);
+  display: inline-flex;
+  align-items: center;
+}
+.project-bar .spacer { flex: 1; }
+.project-meta { font-size: 12px; color: var(--text-2); }
 
-    button {
-      min-height: 32px;
-      padding: 3px 12px;
-      color: #181818;
-      background: linear-gradient(#ffffff, #e1e1e1);
-      border: 1px solid #888;
-      border-radius: 2px;
-      box-shadow: inset 0 0 0 1px #fff, 0 1px 1px rgb(0 0 0 / 15%);
-      cursor: pointer;
-    }
+/* 面板 */
+.panel {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.panel-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 12px; flex: none;
+}
+.panel-head h2 { margin: 0; font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em; }
+.panel-head .meta { font-size: 11px; color: var(--text-2); }
+.panel-head .spacer { flex: 1; }
+.compress-btn {
+  color: var(--text-2);
+  background: var(--bg-2);
+  border-color: var(--border-strong);
+}
+.compress-btn.active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: #93c5fd;
+  font-weight: 600;
+}
+.compress-btn.active:hover { background: #dbeafe; }
+.switch-opt {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: var(--ctl-h); padding: 0 2px;
+  font-size: 12.5px; color: var(--text-2);
+  cursor: pointer; user-select: none; white-space: nowrap; flex: none;
+}
+.switch-opt:hover { color: var(--text); }
+.switch-opt input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+.switch-track {
+  position: relative; width: 32px; height: 18px; border-radius: 999px;
+  background: #cbd5e1; transition: background 160ms ease; flex: none;
+}
+.switch-track::after {
+  content: ''; position: absolute; top: 2px; left: 2px;
+  width: 14px; height: 14px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
+  transition: transform 160ms ease;
+}
+.switch-opt input:checked + .switch-track { background: var(--accent); }
+.switch-opt input:checked + .switch-track::after { transform: translateX(14px); }
 
-    button:hover { background: linear-gradient(#ffffff, #d4e8f7); border-color: #4382b8; }
-    button:active { box-shadow: inset 0 1px 2px rgb(0 0 0 / 20%); transform: translateY(1px); }
-    button:disabled,
-    button:disabled:hover,
-    button:disabled:active {
-      color: #999;
-      background: linear-gradient(#eeeeee, #d8d8d8);
-      border-color: #b8b8b8;
-      box-shadow: inset 0 0 0 1px #f7f7f7;
-      cursor: default;
-      transform: none;
-    }
-    button:focus-visible, input:focus-visible, select:focus-visible { outline: 1px solid var(--focus); outline-offset: 1px; }
+/* 日志列表 */
+.list-panel { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; max-height: 310px; }
+.table { display: flex; flex-direction: column; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+.thead, .tfoot {
+  display: flex; align-items: center; gap: 10px;
+  padding: 5px 12px; font-size: 11.5px; color: var(--text-2);
+  background: var(--bg-2); flex: none;
+}
+.thead { position: sticky; top: 0; z-index: 1; border-bottom: 1px solid var(--border); }
+.tfoot { border-top: 1px solid var(--border); }
+.thead .spacer, .tfoot .spacer { flex: 1; }
+.thead .col-state, .tfoot .col-state { width: 64px; text-align: center; flex: none; }
+.thead .col-more, .tfoot .col-more { width: 30px; flex: none; }
+.tfoot b { color: var(--text); font-weight: 600; }
 
-    .window {
-      width: min(1120px, calc(100vw - 28px));
-      min-height: calc(100vh - 28px);
-      margin: 14px auto;
-      background: var(--win-bg);
-      border: 1px solid #9a9a9a;
-      box-shadow: 0 8px 24px rgb(0 0 0 / 22%);
-    }
+.log-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 4px 12px; min-height: 42px;
+  border-bottom: 1px solid var(--border);
+  transition: background var(--dur);
+}
+.log-row:last-child { border-bottom: 0; }
+.log-row:hover { background: #fafcff; }
+.log-row.selected { background: #eff6ff; }
+.log-main { flex: 1; min-width: 0; }
+.log-name { font-weight: 600; font-size: 12.5px; }
+.log-path {
+  font-family: var(--mono); font-size: 11px; color: var(--text-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px;
+}
+.log-path:hover { color: var(--accent); cursor: copy; }
+.log-path.missing { color: var(--warn); }
+.col-state { width: 64px; text-align: center; flex: none; display: flex; align-items: center; justify-content: center; }
+.state-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 999px;
+  color: var(--text-3);
+  transition: color var(--dur), background var(--dur);
+}
+.state-badge:hover { background: var(--bg-2); }
+.state-badge svg { width: 16px; height: 16px; flex: none; }
+.state-badge.ok { color: var(--ok); }
+.state-badge.partial { color: var(--warn); }
+.state-badge.missing { color: var(--warn); }
+.state-badge.fail { color: var(--err); }
+.state-badge.checking { color: var(--accent); }
+.state-badge.checking .icon-spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.more-btn {
+  width: 30px; height: 30px;
+  border: none; background: transparent;
+  border-radius: 6px;
+  color: var(--text-2);
+  display: grid; place-items: center;
+  flex: none;
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+.more-btn:hover { background: var(--bg-2); color: var(--text); }
+.empty-hint { padding: 28px; text-align: center; color: var(--text-3); }
 
-    .titlebar {
-      height: 39px;
-      display: flex;
-      align-items: center;
-      padding: 0 9px;
-      background: linear-gradient(#fafafa, #e8e8e8);
-      border-bottom: 1px solid #c3c3c3;
-      color: #333;
-      user-select: none;
-    }
+/* 导出操作栏 */
+.export-bar { display: flex; align-items: center; gap: 10px; flex: none; }
+.export-bar .lbl { font-size: 12px; color: var(--text-2); flex: none; }
+.path-wrap { position: relative; display: flex; align-items: center; flex: 1; }
+.path-wrap .lbl-icon {
+  position: absolute; left: 11px;
+  color: var(--text-2);
+  display: inline-flex;
+  pointer-events: none;
+}
+.path-wrap input { padding: 0 34px 0 30px; font-family: var(--mono); font-size: 11.5px; width: 100%; }
+.path-browse-btn {
+  position: absolute; right: 4px;
+  width: 24px; height: 24px; padding: 0;
+  border: none; background: transparent; color: var(--text-2); border-radius: 5px;
+}
+.path-browse-btn:hover { background: var(--bg-2); color: var(--accent); }
+.exp-settings-wrap { position: relative; flex: none; }
+#exportSettingsBtn { width: 31px; height: 31px; padding: 0; color: var(--text-2); }
+#exportSettingsBtn.active { background: var(--bg-2); color: var(--accent); border-color: #93c5fd; }
+.exp-popover {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 50;
+  width: 256px; padding: 12px 14px;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: 0 10px 28px rgb(0 0 0 / 12%);
+  animation: pop-in 140ms cubic-bezier(.2, .8, .3, 1);
+}
+.exp-popover[hidden] { display: none; }
+.exp-popover::before, .exp-popover::after {
+  content: ''; position: absolute; right: 10px;
+  border-left: 6px solid transparent; border-right: 6px solid transparent;
+}
+.exp-popover::before { top: -7px; border-bottom: 7px solid var(--border); }
+.exp-popover::after { top: -6px; border-bottom: 6px solid var(--bg); }
+.exp-popover-title { font-size: 12.5px; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+.exp-popover-check {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; color: var(--text); cursor: pointer; user-select: none;
+}
+.exp-popover-note {
+  margin-top: 8px; display: flex; align-items: flex-start; gap: 6px;
+  font-size: 11.5px; line-height: 1.45; color: var(--text-2);
+}
+.exp-popover-note svg { width: 14px; height: 14px; flex: none; margin-top: 1px; color: var(--text-3); stroke: currentColor; fill: none; stroke-width: 1.8; }
+#exportBtn { min-width: 120px; height: 31px; font-size: 12.5px; }
+#exportBtn:disabled { cursor: not-allowed; }
 
-    .app-icon {
-      width: 18px;
-      height: 18px;
-      margin-right: 8px;
-      display: grid;
-      place-items: center;
-      color: #245c9b;
-      font-size: 17px;
-      font-weight: 700;
-    }
+/* 控制台 */
+.console-panel {
+  display: flex; flex-direction: column;
+  flex: 1 1 0;
+  min-height: 140px;
+}
+.console-panel.collapsed { height: auto !important; }
+.console-panel.collapsed .console-scroll { display: none; }
+.console-scroll {
+  overflow-y: auto;
+  flex: 1; min-height: 0;
+  padding: 4px 0 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.console-line { display: flex; gap: 10px; padding: 1px 12px; align-items: baseline; }
+.console-line:hover { background: var(--bg-2); }
+.console-time { color: var(--text-3); flex: none; font-size: 10px; }
+.console-chip {
+  flex: none; width: 52px;
+  font-size: 9.5px; font-weight: 600;
+  text-align: center;
+  border-radius: 4px;
+  padding: 1px 0;
+  transition: background var(--dur);
+}
+.console-chip.INFO { color: var(--accent); background: var(--info-soft); }
+.console-chip.SUCCESS { color: var(--ok); background: var(--ok-soft); }
+.console-chip.WARN { color: var(--warn); background: var(--warn-soft); }
+.console-chip.ERROR { color: var(--err); background: var(--err-soft); }
+.console-msg { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.console-msg-text { min-width: 0; }
+.console-prog-wrap {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+}
+.console-prog-track {
+  display: block;
+  width: 140px; height: 7px; border-radius: 999px;
+  background: var(--bg-2); border: 1px solid var(--border);
+  overflow: hidden; position: relative; flex: none;
+}
+.console-prog-fill {
+  display: block;
+  height: 100%; border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.35s ease, background 0.2s ease;
+}
+.console-prog-fill.est {
+  background: linear-gradient(90deg, var(--accent) 0%, #60a5fa 50%, var(--accent) 100%);
+  background-size: 200% 100%;
+  animation: progShimmer 1.4s linear infinite;
+}
+.console-prog-fill.done {
+  background: var(--ok);
+  animation: none;
+}
+@keyframes progShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.console-prog-pct {
+  font-size: 10px; font-weight: 600; color: var(--text-2);
+  min-width: 44px;
+}
 
-    .title { flex: 1; font-size: 15px; }
 
-    .window-controls { display: flex; height: 100%; align-items: center; }
-    .window-control {
-      width: 40px;
-      height: 28px;
-      display: grid;
-      place-items: center;
-      color: #444;
-      background: transparent;
-      border: 0;
-      box-shadow: none;
-      border-radius: 0;
-      padding: 0;
-    }
-    .window-control:hover { background: #d9eaf7; border: 0; }
-    .window-control.close:hover { color: #fff; background: #c42b1c; }
+/* 弹窗 */
+.overlay {
+  position: fixed; inset: 0;
+  display: grid; place-items: center;
+  background: rgb(15 23 42 / 40%);
+  z-index: 50;
+  animation: fade-in var(--dur) ease;
+}
+.overlay[hidden] { display: none; }
+@keyframes fade-in { from { opacity: 0; } }
+.modal {
+  width: min(440px, calc(100vw - 48px));
+  background: var(--bg);
+  border-radius: 10px;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 20%);
+  overflow: hidden;
+  animation: pop-in 180ms cubic-bezier(.2, .8, .3, 1);
+}
+@keyframes pop-in { from { opacity: 0; transform: scale(.96) translateY(6px); } }
+.modal-head { padding: 16px 18px 0; display: flex; align-items: center; }
+.modal-head h3 { margin: 0; font-size: 15px; font-weight: 700; }
+.modal-head .spacer { flex: 1; }
+.modal-body { padding: 6px 18px 0; }
+.modal-foot { padding: 14px 18px 16px; display: flex; justify-content: flex-end; gap: 8px; }
+.modal label.fld { display: block; font-size: 12.5px; color: var(--text-2); margin: 12px 0 4px; }
+.modal input[type="text"] { width: 100%; }
+.modal .check-row { display: flex; align-items: center; gap: 7px; margin-top: 14px; font-size: 13px; }
+.modal-note { min-height: 20px; margin-top: 8px; font-size: 12.5px; color: var(--text-2); }
+.confirm-text { font-size: 13px; margin: 4px 0; white-space: pre-line; word-break: break-all; }
+.proj-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.proj-item:last-child { border-bottom: 0; }
+.proj-item .name {
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-weight: 600;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.proj-item .cur { font-size: 11px; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 1px 6px; }
+.proj-item .cnt { font-size: 12px; color: var(--text-2); flex: none; }
 
-    main { padding: 13px 18px 17px; }
+/* Tabs */
+.tabs {
+  display: flex; gap: 4px; flex: none;
+  border-bottom: 1px solid var(--border);
+}
+.tab {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 40px; padding: 0 18px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.tab svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tab.active {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+  background: transparent;
+}
+.tab:not(.active):hover { color: var(--text); background: transparent; }
 
-    .section { margin: 0 0 16px; }
-    .section-title {
-      margin: 0 0 6px 5px;
-      font-size: 17px;
-      font-weight: 700;
-      letter-spacing: .01em;
-    }
-    .section-body {
-      padding: 9px 11px;
-      border: 2px solid #3f3f3f;
-      background: var(--panel-bg);
-    }
+.detail-link {
+  border: none; background: none; padding: 0;
+  color: var(--accent); font-size: 11px; cursor: pointer;
+}
+.detail-link:hover { text-decoration: underline; }
 
-    .status-body { min-height: 57px; display: flex; align-items: center; gap: 82px; }
-    .status-item { color: var(--green); font-size: 16px; white-space: nowrap; }
-    .status-item strong { font-size: 16px; }
-    .status-actions { margin-left: auto; display: flex; gap: 7px; }
-    .status-actions .danger { color: var(--red); }
+/* 删除栏 */
+.delete-bar .dstat { font-size: 12.5px; color: var(--text-2); }
+.delete-bar .dstat b { color: var(--text); }
+.delete-bar select { height: var(--ctl-h); }
+.danger-btn { background: var(--err); border-color: var(--err); }
+.danger-btn:hover:not(:disabled) { background: #b91c1c; }
+.danger-btn:disabled { background: #fca5a5; border-color: #fca5a5; color: #fff; }
 
-    .project-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
-    .project-row label { white-space: nowrap; }
-    select, input[type="text"] {
-      height: 34px;
-      min-width: 0;
-      padding: 4px 8px;
-      color: #222;
-      background: var(--input-bg);
-      border: 1px solid #777;
-      border-radius: 1px;
-      box-shadow: inset 0 1px 2px rgb(0 0 0 / 10%);
-    }
-    select { width: 180px; }
-    .project-row .spacer { flex: 1; }
+/* 目录树弹窗（Tree Table） */
+.tree-modal {
+  width: min(1020px, 94vw);
+  max-width: 94vw;
+  height: min(680px, 85vh);
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+}
+.tree-head {
+  padding: 16px 20px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+.tree-head-icon {
+  width: 32px; height: 32px;
+  color: #3b82f6;
+  display: grid; place-items: center; flex: none;
+}
+.tree-head-icon svg { width: 28px; height: 28px; stroke: #2563eb; fill: #60a5fa; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.tree-head-info { flex: 1; min-width: 0; }
+.tree-head-info h3 { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--text); }
+.tree-subpath { display: flex; align-items: center; gap: 8px; margin-top: 3px; min-width: 0; }
+.tree-path-text {
+  font-family: var(--sans); font-size: 12.5px; color: var(--text-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tree-copy-root {
+  width: 24px; height: 24px; padding: 0;
+  border: 1px solid var(--border-strong); background: var(--bg);
+  color: var(--text-2); border-radius: 6px; flex: none;
+}
+.tree-copy-root:hover { background: var(--bg-2); color: var(--accent); border-color: #cbd5e1; }
+.tree-toolbar {
+  padding: 4px 20px 12px;
+  display: flex; align-items: center; gap: 8px; flex: none;
+}
+.tree-search-wrap { position: relative; flex: 1; min-width: 180px; display: flex; align-items: center; }
+.tree-search-wrap svg {
+  position: absolute; left: 10px; width: 15px; height: 15px;
+  color: var(--text-3); pointer-events: none;
+  stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.tree-search-wrap input { width: 100%; height: 34px; padding-left: 32px; font-size: 13px; border-radius: 7px; }
+.tree-sort-wrap { position: relative; display: inline-flex; align-items: center; flex: none; }
+.tree-sort-wrap svg {
+  position: absolute; left: 10px; width: 14px; height: 14px;
+  color: var(--text-2); pointer-events: none;
+  stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.tree-sort-wrap select { height: 34px; width: 146px; padding: 0 28px 0 30px; line-height: 32px; font-size: 13px; border-radius: 7px; }
+.tree-toolbar button { height: 34px; padding: 0 12px; font-size: 13px; border-radius: 7px; font-weight: 500; }
+.tree-toolbar button.spinning svg { animation: spin 1s linear infinite; }
 
-    .log-row {
-      display: grid;
-      grid-template-columns: 212px minmax(0, 1fr);
-      gap: 7px;
-      align-items: center;
-      margin: 5px 0;
-    }
-    .check-label { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
-    .check-label input { width: 16px; height: 16px; accent-color: #176a35; }
-    .log-row input[type="text"] { width: 100%; }
-    .row-action { display: none; align-items: center; justify-content: center; }
-    .row-action input { width: 16px; height: 16px; margin: 0; accent-color: #176a35; }
-    #logTypes.selection-clear .log-row,
-    #logTypes.selection-delete .log-row { grid-template-columns: 212px minmax(0, 1fr) 30px; }
-    #logTypes.selection-clear .clear-action,
-    #logTypes.selection-delete .delete-action { display: flex; }
-    .log-content { display: block; }
-    .log-type-actions { display: flex; gap: 8px; margin-top: 8px; }
-    .action-pair {
-      display: flex;
-      flex: 0 0 122px;
-      width: 122px;
-      gap: 4px;
-    }
-    .action-pair > button {
-      flex: 1 1 0;
-      min-width: 0;
-      padding-left: 5px;
-      padding-right: 5px;
-    }
-    .log-type-actions #addLogBtn { color: #185f95; }
+.tree-table-wrap {
+  margin: 0 20px;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg);
+}
+.tree-thead {
+  display: flex; align-items: center; gap: 8px;
+  height: 36px; padding: 0 14px;
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px; font-weight: 600; color: var(--text-2);
+  flex: none;
+}
+.tree-scroll {
+  flex: 1 1 0; min-height: 0;
+  overflow-y: auto; overflow-x: hidden;
+  position: relative;
+  font-family: var(--sans); font-size: 13.5px;
+}
+.tree-vspacer { position: relative; width: 100%; }
+.tree-vlist { position: absolute; left: 0; right: 0; top: 0; }
+.tree-row {
+  display: flex; align-items: center; gap: 8px;
+  height: 34px; padding: 0 14px;
+  border-bottom: 1px solid #f1f5f9;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+  transition: background 100ms ease;
+}
+.tree-row:hover { background: #f8fafc; }
+.tree-row.selected { background: #eff6ff; }
+.tree-row.selected:hover { background: #e0ecff; }
+.tcol-cb { width: 16px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.tcol-name { flex: 1; min-width: 0; display: flex; align-items: center; height: 100%; overflow: hidden; }
+.tcol-size { width: 96px; flex: none; text-align: left; font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
+.tree-thead .tcol-size { font-size: 12.5px; color: var(--text-2); }
+.tcol-time { width: 168px; flex: none; text-align: left; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.tree-thead .tcol-time { font-size: 12.5px; }
+.tcol-status { width: 112px; flex: none; display: flex; align-items: center; font-size: 12.5px; }
 
-    .path-row { display: flex; gap: 8px; }
-    .path-row input { flex: 1; }
+.tree-guides { display: inline-flex; height: 100%; flex: none; }
+.tree-guide { width: 18px; height: 100%; position: relative; flex: none; }
+.tree-guide::before {
+  content: ''; position: absolute; left: 8px; top: 0; bottom: 0;
+  border-left: 1px solid #e2e8f0;
+}
+.tree-toggle {
+  width: 18px; height: 18px; flex: none;
+  border: none; background: transparent; cursor: pointer;
+  color: var(--text-2); padding: 0; margin-right: 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 4px;
+}
+.tree-toggle:hover { background: #e2e8f0; color: var(--text); }
+.tree-toggle.leaf { visibility: hidden; pointer-events: none; }
+.tree-toggle svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-    .schedule-row { display: flex; align-items: center; gap: 8px; min-height: 40px; }
-    .schedule-row label { white-space: nowrap; }
-    .number-input { width: 70px; }
-    .unit { margin-right: 8px; }
-    .primary { color: #fff; background: linear-gradient(#42ba62, var(--green-button)); border-color: #218140; text-shadow: 0 -1px rgb(0 0 0 / 20%); }
-    .primary:hover { color: #fff; background: linear-gradient(#53c771, var(--green-button-dark)); border-color: #1d6e36; }
-    .primary.active { background: linear-gradient(#d85c50, #ba382b); border-color: #8f271d; }
+.tree-icon {
+  width: 18px; height: 18px; flex: none; margin-right: 7px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.tree-icon svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.tree-icon.dir svg { color: #d97706; fill: #fcd34d; }
+.tree-icon.dir.open svg { color: #d97706; fill: #fde68a; }
+.tree-icon.file svg { color: #64748b; fill: none; }
 
-    .log-section { margin-bottom: 0; }
-    .runtime {
-      height: 250px;
-      overflow: auto;
-      padding: 8px 10px;
-      color: #1d1d1d;
-      background: #fff;
-      border: 1px solid #777;
-      box-shadow: inset 0 1px 2px rgb(0 0 0 / 10%);
-      font-family: Consolas, "Courier New", monospace;
-      font-size: 13px;
-      line-height: 1.45;
-      white-space: pre-wrap;
-    }
-    .runtime .ok { color: #16733a; }
-    .runtime .muted { color: #666; }
-    .runtime .warn { color: #8a5b00; }
+.t-name {
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 13.5px; font-weight: 400; color: var(--text);
+}
+.t-name.dir { font-weight: 600; color: #0f172a; }
+.t-copy-btn {
+  opacity: 0; width: 22px; height: 22px; padding: 0; margin-left: 4px;
+  border: none; background: transparent; color: var(--text-3);
+  border-radius: 4px; flex: none;
+  transition: opacity 100ms ease, color 100ms ease, background 100ms ease;
+}
+.tree-row:hover .t-copy-btn { opacity: 1; }
+.t-copy-btn:hover { background: #e2e8f0; color: var(--accent); }
+.t-copy-btn svg { width: 12px; height: 12px; }
 
-    .toast {
-      position: fixed;
-      right: 24px;
-      bottom: 24px;
-      display: none;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 14px;
-      color: #fff;
-      background: #333;
-      border: 1px solid #111;
-      box-shadow: 0 3px 12px rgb(0 0 0 / 25%);
-    }
-    .toast.show { display: flex; }
-    .toast button { min-height: 26px; padding: 2px 9px; color: #fff; background: #176a35; border-color: #7cc28d; box-shadow: none; }
-    .toast button:hover { background: #218747; }
-    .toast button[hidden] { display: none; }
+.t-status { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; white-space: nowrap; }
+.t-status svg { width: 13px; height: 13px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.t-status.ok { color: var(--ok); }
+.t-status.writing { color: var(--warn); }
+.t-status.perm { color: var(--err); }
+.t-status.unknown { color: var(--text-3); }
+.t-status.muted { color: var(--text-3); }
 
-    .dialog-overlay {
-      position: fixed;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      background: rgb(0 0 0 / 22%);
-      z-index: 10;
-    }
-    .dialog-overlay[hidden] { display: none; }
-    .dialog {
-      width: min(390px, calc(100vw - 32px));
-      padding: 18px;
-      background: var(--win-bg);
-      border: 1px solid #777;
-      box-shadow: 0 6px 22px rgb(0 0 0 / 30%);
-    }
-    .dialog h3 { margin: 0 0 14px; font-size: 16px; }
-    .dialog label { display: block; margin-bottom: 6px; }
-    .dialog input { width: 100%; margin-bottom: 16px; }
-    .dialog-actions { display: flex; justify-content: center; gap: 8px; }
-    @media (max-width: 760px) {
-      .window { width: calc(100vw - 12px); margin: 6px auto; }
-      main { padding: 11px 10px 14px; }
-      .status-body { gap: 16px; flex-wrap: wrap; }
-      .status-actions { margin-left: 0; }
-      .log-row { grid-template-columns: 1fr; gap: 4px; }
-      #logTypes.selection-clear .log-row,
-      #logTypes.selection-delete .log-row { grid-template-columns: minmax(0, 1fr) 30px; }
-      .log-row .check-label, .log-row input[type="text"] { grid-column: 1 / -1; }
-      .project-row, .path-row, .schedule-row { flex-wrap: wrap; }
-      select { width: 100%; }
-      .project-row .spacer { display: none; }
-      .runtime { height: 240px; }
-    }
-  </style>
+.tree-empty { padding: 48px 20px; text-align: center; color: var(--text-3); font-size: 13px; }
+.tree-hint-bar {
+  margin: 10px 20px 0;
+  padding: 7px 12px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12px; color: var(--text-2);
+  flex: none;
+}
+.tree-hint-bar[hidden] { display: none; }
+.tree-hint-bar svg { width: 14px; height: 14px; color: var(--accent); flex: none; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.tree-footer {
+  padding: 10px 18px 12px;
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px; flex: none;
+  background: var(--bg);
+}
+.tree-foot-info {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column; gap: 3px;
+  font-size: 12px; color: var(--text-2);
+}
+.tree-foot-line { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-height: 18px; white-space: nowrap; }
+.tree-foot-info svg { width: 14px; height: 14px; color: var(--text-3); flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; }
+.tree-foot-warn { color: var(--warn); font-weight: 500; }
+.tree-foot-sel { color: var(--accent); font-weight: 500; }
+.tree-foot-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.tree-foot-actions button { height: 32px; font-size: 13px; padding: 0 12px; }
+.tree-foot-hint { font-size: 11.5px; color: var(--text-2); margin-right: 4px; }
+.tree-mode-switch {
+  display: inline-flex; align-items: center; padding: 2px;
+  background: var(--bg-2); border: 1px solid var(--border); border-radius: 7px;
+  flex: none;
+}
+.tree-mode-switch button {
+  height: 26px; padding: 0 10px; border: none; background: transparent;
+  font-size: 12px; font-weight: 500; color: var(--text-2); border-radius: 5px;
+}
+.tree-mode-switch button.active {
+  background: var(--bg); color: var(--text); font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+}
+.tree-mode-switch button.active[data-mode="delete"] { color: var(--err); }
+.tree-loading {
+  flex: 1 1 0; min-height: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 28px 24px; gap: 14px;
+}
+.tree-loading[hidden] { display: none; }
+.tree-spinner {
+  width: 46px; height: 46px; border-radius: 50%;
+  border: 4px solid #e2e8f0; border-top-color: var(--accent);
+  animation: spin 0.9s linear infinite;
+}
+.tree-loading-title { font-size: 16px; font-weight: 700; color: var(--text); }
+.tree-loading-sub { font-size: 13px; color: var(--text-2); margin-top: -6px; }
+.tree-progress-track {
+  width: min(360px, 80%); height: 6px; border-radius: 999px;
+  background: #e2e8f0; overflow: hidden;
+}
+.tree-progress-bar {
+  width: 42%; height: 100%; border-radius: 999px; background: var(--accent);
+  animation: tree-indet 1.3s ease-in-out infinite;
+}
+@keyframes tree-indet {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+.tree-loading-card {
+  width: min(560px, 100%); padding: 14px 18px;
+  background: var(--bg-2); border: 1px solid var(--border); border-radius: 8px;
+  display: flex; flex-direction: column; gap: 6px; font-size: 12.5px;
+}
+.tree-loading-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.tree-loading-row .k { color: var(--text-2); flex: none; }
+.tree-loading-row .v { color: var(--text); font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-loading-actions { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.tree-loading-err { color: var(--err); font-size: 13px; max-width: 520px; text-align: center; }
+.danger-outline {
+  color: var(--err);
+  background: var(--bg);
+  border-color: #fca5a5;
+  font-weight: 600;
+}
+.danger-outline:hover:not(:disabled) { background: #fef2f2; border-color: #f87171; }
+.danger-outline:disabled { color: #fca5a5; border-color: #fecaca; background: var(--bg); }
+
+/* 底部状态栏 */
+.statusbar {
+  display: flex; align-items: center; gap: 8px;
+  height: 36px;
+  margin: 14px -24px 0;
+  padding: 0 24px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text-2);
+  flex: none;
+  background: var(--bg-2);
+}
+.statusbar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+.statusbar.running .dot { background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+.statusbar.ok .dot { background: var(--ok); }
+.statusbar.err .dot { background: var(--err); }
+@keyframes pulse { 50% { opacity: .35; } }
+.statusbar .spacer { flex: 1; }
+
+/* 详情列 */
+.col-detail {
+  width: 136px; flex: none; font-size: 12px; color: var(--text);
+  text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.detail-stats { font-weight: 500; font-size: 12.5px; line-height: 1.3; }
+.detail-sub { font-size: 11px; color: var(--text-2); margin-top: 1px; line-height: 1.3; }
+.thead .col-detail { width: 136px; text-align: left; font-size: 11.5px; color: var(--text-2); }
+.col-scope {
+  width: 116px; flex: none; display: flex; align-items: center; gap: 4px;
+  font-size: 12px; white-space: nowrap; overflow: hidden;
+}
+.thead .col-scope { font-size: 11.5px; color: var(--text-2); }
+.scope-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 6px; border-radius: 4px; font-size: 11.5px; line-height: 1.3;
+  max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.scope-tag.all { color: var(--text-2); background: var(--bg-2); }
+.scope-tag.custom { color: var(--accent); background: var(--accent-soft); font-weight: 500; }
+.scope-tag.warn { color: var(--warn); background: #fffbeb; font-weight: 500; }
+.scope-clear-btn {
+  border: none; background: transparent; padding: 1px 4px; height: auto;
+  font-size: 11.5px; color: var(--text-3); cursor: pointer; flex: none;
+}
+.scope-clear-btn:hover { color: var(--err); background: #fef2f2; }
+.col-action { width: 64px; flex: none; display: flex; justify-content: center; align-items: center; }
+.detail-link {
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  height: auto;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  margin: 0;
+}
+.detail-link:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent-hover); }
+.detail-link:disabled { color: var(--text-3); cursor: not-allowed; background: transparent; }
+
+/* 控制台图标 */
+.console-icon { display: grid; place-items: center; flex: none; }
+.console-icon svg { width: 26px; height: 26px; }
+
+/* 下拉菜单 */
+.menu {
+  position: fixed; z-index: 60;
+  min-width: 132px;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+  animation: pop-in 150ms cubic-bezier(.2, .8, .3, 1);
+}
+.menu[hidden] { display: none; }
+.menu button {
+  display: flex; align-items: center; width: 100%; height: 30px;
+  padding: 0 10px; border: none; background: transparent;
+  border-radius: 5px; font-size: 13px; text-align: left;
+}
+.menu button:hover { background: var(--bg-2); }
+.menu button.danger { color: var(--err); }
+.menu .sep { height: 1px; margin: 4px 0; background: var(--border); }
+</style>
 </head>
 <body>
-  <div class="window" role="application" aria-label="Android 日志导出工具">
-    <div class="titlebar">
-      <div class="app-icon">◒</div>
-      <div class="title">Android 日志导出工具</div>
-      <div class="window-controls" aria-hidden="true">
-        <button class="window-control" type="button">−</button>
-        <button class="window-control" type="button">□</button>
-        <button class="window-control close" type="button">×</button>
-      </div>
-    </div>
+<div class="layout">
 
-    <main>
-      <section class="section">
-        <h2 class="section-title">设备状态</h2>
-        <div class="section-body status-body">
-          <div class="status-item" id="adbStatus">adb: <strong>检测中…</strong></div>
-          <div class="status-item" id="deviceStatus">设备: <strong>检测中…</strong></div>
-          <div class="status-actions">
-            <button type="button" id="refreshBtn">刷新</button>
-            <button type="button" class="danger" id="resetBtn">重置</button>
-          </div>
-        </div>
-      </section>
+  <div class="app-header">
+    <span class="app-mark" aria-hidden="true">
+      <img src="/assets/app-icon.png" alt="日志导出工具" />
+    </span>
+    <div class="app-header-main">
+      <header class="toolbar">
+        <div class="app-title">日志导出工具</div>
+      </header>
 
-      <section class="section">
-        <h2 class="section-title">日志类型选择</h2>
-        <div class="section-body">
-          <div class="project-row">
-            <label for="project">当前项目:</label>
-            <select id="project">
-              <option>Example Project</option>
-            </select>
-            <button type="button" id="addProjectBtn">添加项目</button>
-            <button type="button" id="renameBtn">重命名</button>
-            <div class="action-pair">
-              <button type="button" id="clearLogsBtn">清空目录日志</button>
-              <button type="button" id="clearConfirmBtn" hidden disabled>清空</button>
-            </div>
-            <span class="spacer"></span>
-          </div>
-
-          <div class="log-content">
-            <div id="logTypes">
-            <div class="log-row" data-key="example_log_a" data-pull-type="directory">
-              <label class="check-label"><input class="export-choice" type="checkbox" />示例日志 A</label>
-              <input type="text" value="/example/device/logs/log_a" aria-label="示例日志 A 设备路径" />
-              <label class="row-action clear-action"><input class="clear-choice" type="checkbox" aria-label="示例日志 A 清空选择" /></label>
-              <label class="row-action delete-action"><input class="delete-choice" type="checkbox" aria-label="示例日志 A 删除选择" /></label>
-            </div>
-            <div class="log-row" data-key="example_log_b" data-pull-type="tar">
-              <label class="check-label"><input class="export-choice" type="checkbox" />示例日志 B</label>
-              <input type="text" value="/example/device/logs/log_b" aria-label="示例日志 B 设备路径" />
-              <label class="row-action clear-action"><input class="clear-choice" type="checkbox" aria-label="示例日志 B 清空选择" /></label>
-              <label class="row-action delete-action"><input class="delete-choice" type="checkbox" aria-label="示例日志 B 删除选择" /></label>
-            </div>
-            <div class="log-row" data-key="example_log_c" data-pull-type="tar">
-              <label class="check-label"><input class="export-choice" type="checkbox" />示例日志 C</label>
-              <input type="text" value="/example/device/logs/log_c" aria-label="示例日志 C 设备路径" />
-              <label class="row-action clear-action"><input class="clear-choice" type="checkbox" aria-label="示例日志 C 清空选择" /></label>
-              <label class="row-action delete-action"><input class="delete-choice" type="checkbox" aria-label="示例日志 C 删除选择" /></label>
-            </div>
-            <div class="log-row" data-key="example_log_d" data-pull-type="tar">
-              <label class="check-label"><input class="export-choice" type="checkbox" />示例日志 D</label>
-              <input type="text" value="/example/device/logs/log_d" aria-label="示例日志 D 设备路径" />
-              <label class="row-action clear-action"><input class="clear-choice" type="checkbox" aria-label="示例日志 D 清空选择" /></label>
-              <label class="row-action delete-action"><input class="delete-choice" type="checkbox" aria-label="示例日志 D 删除选择" /></label>
-            </div>
-            </div>
-          </div>
-          <div class="log-type-actions">
-            <button type="button" id="addLogBtn">＋ 添加日志类型</button>
-            <div class="action-pair">
-              <button type="button" id="deleteLogBtn">删除日志类型</button>
-              <button type="button" id="deleteConfirmBtn" hidden disabled>删除</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="section">
-        <h2 class="section-title">本地保存路径</h2>
-        <div class="section-body path-row">
-          <input id="savePath" type="text" value="C:/Users/Lenovo/Desktop" aria-label="本地保存路径" />
-          <button type="button" id="browseBtn">浏览…</button>
-        </div>
-      </section>
-
-      <section class="section">
-        <h2 class="section-title">定时导出设置</h2>
-        <div class="section-body schedule-row">
-          <label for="interval">导出间隔:</label>
-          <input id="interval" class="number-input" type="number" min="5" max="120" step="5" value="30" />
-          <span class="unit">分钟</span>
-          <button type="button" id="scheduleBtn">开始定时</button>
-          <button type="button" class="primary" id="exportBtn">立即导出</button>
-        </div>
-      </section>
-
-      <section class="section log-section">
-        <h2 class="section-title">运行日志</h2>
-        <div class="section-body">
-          <div class="runtime" id="runtime" role="log" aria-live="polite"></div>
-        </div>
-      </section>
-    </main>
-  </div>
-  <div class="toast" id="toast" role="status">
-    <span id="toastMessage"></span>
-    <button type="button" id="toastUndoBtn" hidden>撤销</button>
-  </div>
-  <div class="dialog-overlay" id="dialogOverlay" hidden>
-    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
-      <h3 id="dialogTitle">输入</h3>
-      <label id="dialogLabel" for="dialogInput">内容:</label>
-      <input id="dialogInput" type="text" />
-      <div class="dialog-actions">
-        <button type="button" id="dialogOk">确定</button>
-        <button type="button" id="dialogCancel">取消</button>
+      <div class="project-bar">
+        <span class="select-wrap">
+          <span class="lbl-icon"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg></span>
+          <select id="projectSelect" title="切换项目"></select>
+        </span>
+        <button type="button" id="manageProjectBtn" title="项目管理">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.56h.01a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1z"/></svg>
+          管理
+        </button>
+        <span class="spacer"></span>
+        <span class="status-item" id="adbStatus"><span class="dot"></span>ADB 可用</span>
+        <span class="status-item" id="deviceStatus"><span class="dot"></span>设备检测中…</span>
+        <button type="button" class="refresh-btn" id="refreshBtn" title="刷新设备状态" aria-label="刷新设备状态">
+          <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg>
+        </button>
       </div>
     </div>
   </div>
-  <script>
-    const runtime = document.querySelector('#runtime');
-    const toast = document.querySelector('#toast');
-    const toastMessage = document.querySelector('#toastMessage');
-    const toastUndoBtn = document.querySelector('#toastUndoBtn');
-    let defaultSavePath = 'C:/Users/Lenovo/Desktop';
-    let pendingDelete = null;
 
-    function now() {
-      return new Date().toLocaleTimeString('zh-CN', { hour12: false });
+  <section class="panel list-panel">
+    <div class="panel-head">
+      <h2>日志列表</h2>
+      <span class="spacer"></span>
+      <button type="button" class="soft" id="batchCheckBtn">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9l5 3-5 3V9z"/></svg>
+        批量检测
+      </button>
+      <button type="button" class="soft" id="addLogBtn">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        新增日志
+      </button>
+      <button type="button" class="compress-btn active" id="compressExportBtn" aria-pressed="true" title="压缩导出已开启（导出时打包为 .tar，点击关闭）">
+        <svg viewBox="0 0 24 24"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+        压缩导出
+      </button>
+    </div>
+    <div class="table">
+      <div class="thead">
+        <input type="checkbox" id="selectAllCb" title="全选 / 取消全选" />
+        <span>日志名称与设备路径</span>
+        <span class="spacer"></span>
+        <span class="col-detail">详情</span>
+        <span class="col-scope">导出范围</span>
+        <span class="col-action"></span>
+        <span class="col-state">检测结果</span>
+        <span class="col-more"></span>
+      </div>
+      <div id="logRows"></div>
+      <div class="empty-hint" id="emptyHint" hidden>暂无日志配置，点击右上角「＋ 新增日志」添加</div>
+    </div>
+    <div class="tfoot">
+      <span>已选择 <b id="selectedCount">0 / 0</b> 项日志</span>
+    </div>
+  </section>
+
+  <div class="export-bar" id="exportBar">
+    <span class="path-wrap">
+      <span class="lbl-icon"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg></span>
+      <input id="savePath" type="text" spellcheck="false" />
+      <button type="button" class="path-browse-btn" id="browseBtn" title="选择本地保存目录" aria-label="选择本地保存目录">
+        <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+      </button>
+    </span>
+    <div class="exp-settings-wrap" id="exportSettingsWrap">
+      <button type="button" id="exportSettingsBtn" title="导出设置" aria-label="导出设置" aria-expanded="false">
+        <svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="var(--bg)"/><circle cx="15" cy="12" r="2" fill="var(--bg)"/><circle cx="8" cy="18" r="2" fill="var(--bg)"/></svg>
+      </button>
+      <div class="exp-popover" id="exportSettingsPopover" hidden>
+        <div class="exp-popover-title">导出设置</div>
+        <label class="exp-popover-check">
+          <input type="checkbox" id="cleanupTarSw" checked />
+          <span>导出后清理临时包</span>
+        </label>
+        <div class="exp-popover-note">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg>
+          <span>仅在导出成功后，清理本次任务生成的临时包，不删除原始设备日志。</span>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="primary" id="exportBtn">
+      <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      <span id="exportBtnText">立即导出</span>
+    </button>
+  </div>
+
+  <section class="panel console-panel" id="consolePanel">
+    <div class="panel-head">
+      <span class="console-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="#334155"/><path d="M7 9.5l3 3-3 3M12.5 15.5H17" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <h2>运行日志</h2>
+      <span class="meta" id="logCount"></span>
+      <span class="spacer"></span>
+      <button type="button" class="ghost" id="collapseLogBtn" title="折叠 / 展开">
+        <svg viewBox="0 0 24 24" style="transition:transform var(--dur);"><path d="M18 15l-6-6-6 6"/></svg>
+      </button>
+      <span class="spacer"></span>
+      <button type="button" id="copyLogBtn">
+        <svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+        复制
+      </button>
+      <button type="button" id="clearLogBtn">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+        清空
+      </button>
+    </div>
+    <div class="console-scroll" id="runtime"></div>
+  </section>
+
+</div>
+
+<!-- 日志编辑弹窗 -->
+<div class="overlay" id="logDialog" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3 id="logDialogTitle">新增日志</h3>
+      <span class="spacer"></span>
+      <button type="button" class="ghost icon-btn" id="logDlgClose" style="height:28px;width:28px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="fld" for="dlgName">日志名称</label>
+      <input id="dlgName" type="text" />
+      <label class="fld" for="dlgPath">设备日志路径</label>
+      <input id="dlgPath" type="text" spellcheck="false" />
+      <label class="fld" for="dlgRemark">备注（选填）</label>
+      <input id="dlgRemark" type="text" />
+      <div class="check-row">
+        <input id="dlgEnabled" type="checkbox" />
+        <label for="dlgEnabled" style="margin:0;color:var(--text);">默认勾选（导出时自动选中）</label>
+      </div>
+      <div class="modal-note" id="dialogStatus"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="dlgCheckBtn">检测路径</button>
+      <span style="flex:1;"></span>
+      <button type="button" id="dlgCancelBtn">取消</button>
+      <button type="button" class="primary" id="dlgSaveBtn">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 项目管理弹窗 -->
+<div class="overlay" id="projDialog" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>项目管理</h3>
+      <span class="spacer"></span>
+      <button type="button" class="ghost icon-btn" id="projDlgClose" style="height:28px;width:28px;">✕</button>
+    </div>
+    <div class="modal-body"><div id="projList"></div><div class="modal-note" id="projNote"></div></div>
+    <div class="modal-foot">
+      <button type="button" class="primary" id="addProjectBtn">新增项目</button>
+    </div>
+  </div>
+</div>
+
+<!-- 输入弹窗 -->
+<div class="overlay" id="inputDialog" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head"><h3 id="inputTitle">输入</h3></div>
+    <div class="modal-body">
+      <label class="fld" for="inputField" id="inputLabel">名称</label>
+      <input id="inputField" type="text" />
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="inputCancelBtn">取消</button>
+      <button type="button" class="primary" id="inputOkBtn">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 确认弹窗 -->
+<div class="overlay" id="confirmDialog" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head"><h3 id="confirmTitle">确认</h3></div>
+    <div class="modal-body"><p class="confirm-text" id="confirmText"></p></div>
+    <div class="modal-foot">
+      <button type="button" id="confirmCancelBtn">取消</button>
+      <button type="button" class="primary" id="confirmOkBtn" style="background:var(--err);border-color:var(--err);">删除</button>
+    </div>
+  </div>
+</div>
+
+<!-- 目录树详情弹窗 -->
+<div class="overlay" id="treeDialog" hidden>
+  <div class="modal tree-modal" role="dialog" aria-modal="true" aria-labelledby="treeTitle">
+    <div class="tree-head">
+      <div class="tree-head-icon">
+        <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+      </div>
+      <div class="tree-head-info">
+        <h3 id="treeTitle">目录详情</h3>
+      </div>
+      <button type="button" class="ghost icon-btn" id="treeDlgClose" style="height:28px;width:28px;" aria-label="关闭">✕</button>
+    </div>
+
+    <div class="tree-loading" id="treeLoading" hidden>
+      <div class="tree-spinner" id="treeSpinner"></div>
+      <div class="tree-loading-title" id="treeLoadTitle">正在检测日志目录…</div>
+      <div class="tree-loading-sub" id="treeLoadSub">正在递归扫描文件及子目录，请稍候</div>
+      <div class="tree-progress-track" id="treeProgressTrack"><div class="tree-progress-bar"></div></div>
+      <div class="tree-loading-card" id="treeLoadCard">
+        <div class="tree-loading-row">
+          <span><span class="k">检测路径：</span><span class="v" id="treeLoadPath"></span></span>
+          <span><span class="k">耗时：</span><span class="v" id="treeLoadElapsed">0.0 s</span></span>
+        </div>
+        <div class="tree-loading-row">
+          <span><span class="k">当前阶段：</span><span class="v" id="treeLoadStage">正在通过 ADB 递归扫描目录结构…</span></span>
+        </div>
+      </div>
+      <div class="tree-loading-err" id="treeLoadErr" hidden></div>
+      <div class="tree-loading-actions">
+        <button type="button" id="treeCancelScanBtn">取消检测</button>
+        <button type="button" class="primary" id="treeRetryScanBtn" hidden>重新检测</button>
+      </div>
+    </div>
+
+    <div class="tree-toolbar" id="treeToolbar">
+      <div class="tree-search-wrap">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input id="treeSearch" type="text" placeholder="搜索文件或目录…" />
+      </div>
+      <div class="tree-sort-wrap">
+        <svg viewBox="0 0 24 24"><path d="M7 15l5 5 5-5"/><path d="M7 9l5-5 5 5"/></svg>
+        <select id="treeSort" title="排序方式">
+          <option value="name">按名称排序</option>
+          <option value="size">按大小排序</option>
+          <option value="mtime">按修改时间排序</option>
+        </select>
+      </div>
+      <button type="button" id="treeToggleAllBtn">
+        <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M12 11v6M9 14h6"/></svg>
+        <span>展开全部</span>
+      </button>
+      <button type="button" id="treeRefreshBtn">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        刷新
+      </button>
+    </div>
+
+    <div class="tree-table-wrap" id="treeTableWrap">
+      <div class="tree-thead" id="treeThead">
+        <span class="tcol-cb"><input type="checkbox" id="treeSelectAllCb" title="全选 / 取消全选" /></span>
+        <span class="tcol-name">名称</span>
+        <span class="tcol-size">大小</span>
+        <span class="tcol-time">修改时间</span>
+        <span class="tcol-status">状态</span>
+      </div>
+      <div class="tree-scroll" id="treeBody">
+        <div class="tree-vspacer" id="treeVSpacer">
+          <div class="tree-vlist" id="treeVList"></div>
+        </div>
+        <div class="tree-empty" id="treeEmpty" hidden>无匹配内容</div>
+      </div>
+    </div>
+
+    <div class="tree-hint-bar" id="treeHintBar">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg>
+      <span>勾选内容将作为主界面「立即导出」的导出范围；「删除选中」仅删除文件、保留文件夹结构。</span>
+    </div>
+
+    <div id="treeDelBanner" hidden style="padding:8px 16px;border-top:1px solid var(--border);background:var(--bg-2);align-items:center;gap:10px;font-size:12px;">
+      <span id="treeDelText" style="flex:1;min-width:0;color:var(--text);"></span>
+      <span class="console-prog-track" id="treeDelTrack" style="width:160px;">
+        <span class="console-prog-fill" id="treeDelFill" style="width:0%;"></span>
+      </span>
+      <span id="treeDelPct" style="font-size:11px;font-weight:600;color:var(--text-2);min-width:36px;text-align:right;"></span>
+    </div>
+
+    <div class="tree-footer" id="treeFooter">
+      <div class="tree-foot-info" id="treeFoot"></div>
+      <div class="tree-foot-actions">
+        <button type="button" id="treeClearSelBtn" disabled>清空选择</button>
+        <button type="button" class="danger-outline" id="treeDeleteSelBtn" disabled>
+          <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+          删除选中
+        </button>
+        <button type="button" class="primary" id="treeFootClose" title="保存当前导出范围并返回主界面">保存并返回</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 精细化导出确认弹窗 -->
+<div class="overlay" id="exportConfirmDialog" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>确认精细化导出</h3>
+      <span class="spacer"></span>
+      <button type="button" class="ghost icon-btn" id="expDlgClose" style="height:28px;width:28px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="expConfirmBody" class="confirm-text"></div>
+      <label class="fld" for="expSavePath">本次本地保存位置</label>
+      <input id="expSavePath" type="text" spellcheck="false" />
+      <div class="modal-note">将保留相对于日志根目录的层级结构，不会删除设备上的日志文件。</div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="expCancelBtn">取消</button>
+      <button type="button" class="primary" id="expOkBtn">开始导出</button>
+    </div>
+  </div>
+</div>
+
+<!-- 删除确认弹窗 -->
+<div class="overlay" id="delConfirmDialog" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3 style="color:var(--err);">确认删除</h3>
+      <span class="spacer"></span>
+      <button type="button" class="ghost icon-btn" id="delDlgClose" style="height:28px;width:28px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="delConfirmBody" class="confirm-text"></div>
+      <div class="modal-note" style="color:var(--err);">删除操作不可恢复，请仔细核对。</div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="delCancelBtn">取消</button>
+      <button type="button" class="primary" id="delOkBtn" style="background:var(--err);border-color:var(--err);">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<footer class="statusbar" id="statusBar">
+  <span class="dot"></span>
+  <span id="statusText">就绪</span>
+  <span class="spacer"></span>
+  <span>RoadLog v2.1.0</span>
+</footer>
+<div class="menu" id="rowMenu" hidden></div>
+</body>
+<script>
+'use strict';
+/* ════════ 基础 ════════ */
+const $ = sel => document.querySelector(sel);
+
+const state = {
+  config: null,
+  exporting: false,
+  exportJobId: null,
+  exportCancelling: false,
+  checking: false,             // 检测任务互斥标志
+  inFlightScans: {},           // key -> { promise, controller, startedAt, aborted }
+  scans: {},                   // path -> scan 结果缓存
+  exportSelections: {},        // `${proj}::${key}` -> { paths, items, files, dirs, bytes, invalidated }
+  treeIndeterminate: new Set(),// 部分选中目录集合
+  treeState: {},               // path -> expanded?
+  treeCtx: null,               // 当前树弹窗对应的日志 key
+  lastExportDir: '',
+  lastError: '',
+  checkStates: {},
+  adbAvailable: false,
+  deviceConnected: false,
+};
+
+const LEVELS = {
+  info:    { tag: 'INFO',    cls: 'INFO' },
+  ok:      { tag: 'SUCCESS', cls: 'SUCCESS' },
+  success: { tag: 'SUCCESS', cls: 'SUCCESS' },
+  warn:    { tag: 'WARN',    cls: 'WARN' },
+  error:   { tag: 'ERROR',   cls: 'ERROR' },
+};
+let logLineCount = 0;
+let autoScroll = true;
+
+function _renderLogMsg(msgEl, message, progress) {
+  let textEl = msgEl.querySelector('.console-msg-text');
+  if (!textEl) {
+    msgEl.replaceChildren();
+    textEl = document.createElement('span');
+    textEl.className = 'console-msg-text';
+    msgEl.appendChild(textEl);
+  }
+  textEl.textContent = message;
+
+  let wrap = msgEl.querySelector('.console-prog-wrap');
+  if (!progress || typeof progress.pct !== 'number') {
+    if (wrap) wrap.remove();
+    return;
+  }
+  if (!wrap) {
+    wrap = document.createElement('span');
+    wrap.className = 'console-prog-wrap';
+    wrap.innerHTML = `<span class="console-prog-track"><span class="console-prog-fill"></span></span><span class="console-prog-pct"></span>`;
+    msgEl.appendChild(wrap);
+  }
+  const pct = Math.max(0, Math.min(100, Number(progress.pct) || 0));
+  const fill = wrap.querySelector('.console-prog-fill');
+  fill.style.width = `${pct}%`;
+  fill.className = 'console-prog-fill' + (progress.done ? ' done' : (progress.estimated ? ' est' : ''));
+  const pctEl = wrap.querySelector('.console-prog-pct');
+  pctEl.textContent = progress.done ? '100%' : ((progress.estimated ? '约 ' : '') + `${pct.toFixed(1)}%`);
+}
+
+function addLog(message, level = 'info', replaceKey = '', progress = null) {
+  const lv = LEVELS[level] || LEVELS.info;
+  const ts = new Date().toTimeString().slice(0, 8);
+  const box = $('#runtime');
+  const stick = autoScroll;
+  if (replaceKey) {
+    const prev = box.querySelector(`.console-line[data-rkey="${replaceKey}"]`);
+    if (prev) {
+      prev.querySelector('.console-time').textContent = ts;
+      const chip = prev.querySelector('.console-chip');
+      chip.className = 'console-chip ' + lv.cls;
+      chip.textContent = lv.tag;
+      _renderLogMsg(prev.querySelector('.console-msg'), message, progress);
+      if (stick) box.scrollTop = box.scrollHeight;
+      return;
     }
+  }
+  const line = document.createElement('div');
+  line.className = 'console-line';
+  if (replaceKey) line.dataset.rkey = replaceKey;
+  const time = document.createElement('span');
+  time.className = 'console-time';
+  time.textContent = ts;
+  const lvl = document.createElement('span');
+  lvl.className = 'console-chip ' + lv.cls;
+  lvl.textContent = lv.tag;
+  const msg = document.createElement('span');
+  msg.className = 'console-msg';
+  _renderLogMsg(msg, message, progress);
+  line.append(time, lvl, msg);
+  box.appendChild(line);
+  logLineCount++;
+  const lc = $('#logCount');
+  if (lc) lc.textContent = `${logLineCount} 条`;
+  if (stick) box.scrollTop = box.scrollHeight;
+}
 
-    function addLog(message, className = '') {
-      const line = document.createElement('div');
-      const timestamp = document.createElement('span');
-      timestamp.className = 'muted';
-      timestamp.textContent = '[' + now() + ']';
-      const text = document.createElement('span');
-      if (className) text.className = className;
-      text.textContent = '   ' + message;
-      line.append(timestamp, text);
-      runtime.appendChild(line);
-      runtime.scrollTop = runtime.scrollHeight;
-    }
-
-    function clearToastTimers() {
-      window.clearTimeout(showToast.timer);
-      window.clearTimeout(showUndoToast.timer);
-      window.clearInterval(showUndoToast.interval);
-    }
-
-    function hideToast() {
-      clearToastTimers();
-      toast.classList.remove('show');
-      toastUndoBtn.hidden = true;
-    }
-
-    function showToast(message) {
-      clearToastTimers();
-      pendingDelete = null;
-      toastMessage.textContent = message;
-      toastUndoBtn.hidden = true;
-      toast.classList.add('show');
-      showToast.timer = window.setTimeout(hideToast, 2200);
-    }
-
-    function showUndoToast(message) {
-      clearToastTimers();
-      let remaining = 5;
-      toastMessage.textContent = message;
-      toastUndoBtn.hidden = false;
-      toastUndoBtn.textContent = '撤销 (5)';
-      toastUndoBtn.onclick = () => undoLastDelete();
-      toast.classList.add('show');
-      showUndoToast.interval = window.setInterval(() => {
-        remaining -= 1;
-        if (remaining <= 0) {
-          pendingDelete = null;
-          hideToast();
-          return;
-        }
-        toastUndoBtn.textContent = '撤销 (' + remaining + ')';
-      }, 1000);
-      showUndoToast.timer = window.setTimeout(() => {
-        pendingDelete = null;
-        hideToast();
-      }, 5000);
-    }
-
-    const dialogOverlay = document.querySelector('#dialogOverlay');
-    const dialogTitle = document.querySelector('#dialogTitle');
-    const dialogLabel = document.querySelector('#dialogLabel');
-    const dialogInput = document.querySelector('#dialogInput');
-    let dialogResolve = null;
-
-    function askText(title, label, initial = '') {
-      dialogTitle.textContent = title;
-      dialogLabel.textContent = label;
-      dialogInput.value = initial;
-      dialogOverlay.hidden = false;
-      window.setTimeout(() => dialogInput.focus(), 0);
-      return new Promise(resolve => { dialogResolve = resolve; });
-    }
-
-    function closeTextDialog(value) {
-      dialogOverlay.hidden = true;
-      if (dialogResolve) dialogResolve(value);
-      dialogResolve = null;
-    }
-
-    document.querySelector('#dialogOk').addEventListener('click', () => closeTextDialog(dialogInput.value.trim()));
-    document.querySelector('#dialogCancel').addEventListener('click', () => closeTextDialog(''));
-    dialogInput.addEventListener('keydown', event => {
-      if (event.key === 'Enter') closeTextDialog(dialogInput.value.trim());
-      if (event.key === 'Escape') closeTextDialog('');
-    });
-
-    const projectSelect = document.querySelector('#project');
-    const logTypesContainer = document.querySelector('#logTypes');
-    const projectStorageKey = 'road-testing-preview-v5';
-    const defaultProject = {
-      types: [
-        { key: 'example_log_a', label: '示例日志 A', path: '/example/device/logs/log_a', pullType: 'directory', enabled: false },
-        { key: 'example_log_b', label: '示例日志 B', path: '/example/device/logs/log_b', pullType: 'tar', enabled: false },
-        { key: 'example_log_c', label: '示例日志 C', path: '/example/device/logs/log_c', pullType: 'tar', enabled: false },
-        { key: 'example_log_d', label: '示例日志 D', path: '/example/device/logs/log_d', pullType: 'tar', enabled: false },
-      ],
-    };
-    const defaultLabels = {
-      example_log_a: '示例日志 A',
-      example_log_b: '示例日志 B',
-      example_log_c: '示例日志 C',
-      example_log_d: '示例日志 D',
-    };
-    let currentProject = 'Example Project';
-    let projects = { 'Example Project': JSON.parse(JSON.stringify(defaultProject)) };
-    let selectionMode = '';
-
+/* 底部状态栏 */
+/* ════════ 配置持久化 ════════ */
+let saveTimer = null;
+function saveConfig(immediate = false) {
+  const doSave = async () => {
     try {
-      const saved = JSON.parse(localStorage.getItem(projectStorageKey) || 'null');
-      if (saved && saved.projects && saved.projects['Example Project']) {
-        projects = saved.projects;
-        currentProject = saved.currentProject && projects[saved.currentProject] ? saved.currentProject : 'Example Project';
+      const res = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(state.config),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) addLog('配置自动保存失败: ' + (data.error || res.status), 'error');
+    } catch (e) {
+      addLog('配置自动保存失败: ' + e.message, 'error');
+    }
+  };
+  clearTimeout(saveTimer);
+  immediate ? doSave() : saveTimer = setTimeout(doSave, 400);
+}
+
+const EXPORT_SEL_KEY = 'roadlog_export_selections_v1';
+function selStorageKey(proj, key) { return `${proj}::${key}`; }
+function loadExportSelections() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(EXPORT_SEL_KEY) || '{}');
+    state.exportSelections = raw && typeof raw === 'object' ? raw : {};
+  } catch { state.exportSelections = {}; }
+}
+function saveExportSelections() {
+  try { localStorage.setItem(EXPORT_SEL_KEY, JSON.stringify(state.exportSelections)); } catch {}
+}
+function getExportSelection(key) {
+  return state.exportSelections[selStorageKey(currentName(), key)] || null;
+}
+function clearExportSelection(key, quiet = false) {
+  const sk = selStorageKey(currentName(), key);
+  if (!state.exportSelections[sk]) return;
+  delete state.exportSelections[sk];
+  saveExportSelections();
+  if (!quiet) {
+    const lt = currentTypes().find(t => t.key === key);
+    if (lt) addLog(`${lt.label}: 已清除导出范围，恢复为全部导出`);
+  }
+  renderLogList();
+  if (!$('#treeDialog').hidden && state.treeCtx === key) {
+    initTreeWorkingSel();
+    renderVirtualSlice();
+    updateTreeFooter();
+  }
+}
+
+function revalidateExportSelection(lt, scan) {
+  const sk = selStorageKey(currentName(), lt.key);
+  const sel = state.exportSelections[sk];
+  if (!sel || !sel.paths || !Object.keys(sel.paths).length) return;
+  if (!scan || !scan.ok) {
+    sel.invalidated = true;
+    saveExportSelections();
+    return;
+  }
+  const existing = new Set();
+  const walkExist = nodes => {
+    for (const n of nodes) {
+      existing.add(n.path);
+      if (n.children) walkExist(n.children);
+    }
+  };
+  walkExist(scan.tree || []);
+  let lost = 0;
+  const nextPaths = {};
+  for (const [p, tp] of Object.entries(sel.paths)) {
+    if (existing.has(p)) nextPaths[p] = tp;
+    else lost++;
+  }
+  if (!Object.keys(nextPaths).length) {
+    delete state.exportSelections[sk];
+    saveExportSelections();
+    addLog(`${lt.label}: 原导出选择路径已全部失效，已自动重置为全部导出`, 'warn');
+    return;
+  }
+  const summary = computeSummaryForTree(scan.tree || [], nextPaths);
+  state.exportSelections[sk] = {
+    paths: nextPaths,
+    items: summary.items,
+    files: summary.files,
+    dirs: summary.dirs,
+    bytes: summary.bytes,
+    invalidated: lost > 0,
+  };
+  saveExportSelections();
+  if (lost > 0) {
+    addLog(`${lt.label}: 检测到目录变化，${lost} 项原导出选择已失效并清理`, 'warn');
+  }
+}
+
+async function loadConfig() {
+  loadExportSelections();
+  const res = await fetch('/api/config');
+  const cfg = await res.json();
+  // 兼容旧版配置：清理已废弃的 deleteEnabled 字段
+  if (cfg && cfg.projects) {
+    Object.values(cfg.projects).forEach(proj => {
+      if (Array.isArray(proj.types)) {
+        proj.types.forEach(lt => { delete lt.deleteEnabled; });
       }
-    } catch (error) {
-      projects = { 'Example Project': JSON.parse(JSON.stringify(defaultProject)) };
-      currentProject = 'Example Project';
-    }
-
-    Object.values(projects).forEach(project => {
-      project.types = (project.types || []).map(type => ({
-        ...type,
-        label: defaultLabels[type.key] || type.label,
-      }));
     });
+  }
+  state.config = cfg;
+}
 
-    function readRenderedTypes() {
-      return [...logTypesContainer.querySelectorAll('.log-row')].map(row => ({
-        key: row.dataset.key,
-        label: row.querySelector('.check-label').textContent.trim(),
-        path: row.querySelector('input[type="text"]').value.trim(),
-        pullType: row.dataset.pullType || 'tar',
-        enabled: row.querySelector('.export-choice').checked,
-      }));
+/* ════════ 项目 ════════ */
+const currentName = () => state.config.current_project;
+const currentProject = () => state.config.projects[state.config.current_project];
+const currentTypes = () => currentProject() ? currentProject().types : [];
+
+function renderProjects() {
+  const sel = $('#projectSelect');
+  const names = Object.keys(state.config.projects);
+  sel.replaceChildren(...names.map(n => new Option(n, n)));
+  sel.value = state.config.current_project;
+}
+
+function switchProject(name) {
+  if (!state.config.projects[name] || name === state.config.current_project) return;
+  state.config.current_project = name;
+  state.scans = {};
+  state.checkStates = {};
+  state.treeIndeterminate = new Set();
+  renderProjects();
+  renderLogList();
+  updateExportState();
+  saveConfig(true);
+  addLog('已切换到项目: ' + name);
+}
+
+function uniqueProjectName(base) {
+  let name = base, i = 2;
+  while (state.config.projects[name]) name = `${base} ${i++}`;
+  return name;
+}
+
+function inputModal(title, label, initial = '') {
+  return new Promise(resolve => {
+    $('#inputTitle').textContent = title;
+    $('#inputLabel').textContent = label;
+    const field = $('#inputField');
+    field.value = initial;
+    $('#inputDialog').hidden = false;
+    field.focus();
+    field.select();
+    const done = value => {
+      $('#inputDialog').hidden = true;
+      $('#inputOkBtn').removeEventListener('click', onOk);
+      $('#inputCancelBtn').removeEventListener('click', onCancel);
+      field.removeEventListener('keydown', onKey);
+      resolve(value);
+    };
+    const onOk = () => done(field.value.trim());
+    const onCancel = () => done(null);
+    const onKey = e => {
+      if (e.key === 'Enter') onOk();
+      if (e.key === 'Escape') onCancel();
+    };
+    $('#inputOkBtn').addEventListener('click', onOk);
+    $('#inputCancelBtn').addEventListener('click', onCancel);
+    field.addEventListener('keydown', onKey);
+  });
+}
+
+function confirmModal(title, text, okText = '删除') {
+  return new Promise(resolve => {
+    $('#confirmTitle').textContent = title;
+    $('#confirmText').textContent = text;
+    $('#confirmOkBtn').textContent = okText;
+    $('#confirmDialog').hidden = false;
+    const done = value => {
+      $('#confirmDialog').hidden = true;
+      $('#confirmOkBtn').removeEventListener('click', onOk);
+      $('#confirmCancelBtn').removeEventListener('click', onCancel);
+      resolve(value);
+    };
+    const onOk = () => done(true);
+    const onCancel = () => done(false);
+    $('#confirmOkBtn').addEventListener('click', onOk);
+    $('#confirmCancelBtn').addEventListener('click', onCancel);
+  });
+}
+
+async function addProjectFlow() {
+  const name = await inputModal('新增项目', '项目名称', uniqueProjectName('新项目'));
+  if (!name) return;
+  if (state.config.projects[name]) { addLog(`项目「${name}」已存在`, 'warn'); return; }
+  state.config.projects[name] = { types: [] };
+  state.config.current_project = name;
+  state.checkStates = {};
+  renderProjects(); renderLogList(); saveConfig(true);
+  renderProjManager();
+  addLog(`已新增项目: ${name}`, 'ok');
+}
+
+async function renameProjectFlow(old) {
+  const name = await inputModal('重命名项目', '新的项目名称', old);
+  if (!name || name === old) return;
+  if (state.config.projects[name]) { addLog(`项目「${name}」已存在`, 'warn'); return; }
+  state.config.projects[name] = state.config.projects[old];
+  delete state.config.projects[old];
+  if (state.config.current_project === old) state.config.current_project = name;
+  renderProjects(); renderLogList(); saveConfig(true);
+  renderProjManager();
+  addLog(`项目已重命名: ${old} → ${name}`, 'ok');
+}
+
+async function deleteProjectFlow(old) {
+  if (Object.keys(state.config.projects).length <= 1) {
+    addLog('至少保留一个项目，无法删除', 'warn');
+    return;
+  }
+  const yes = await confirmModal('删除项目', `确定删除项目「${old}」及其全部日志配置？此操作不可恢复。`);
+  if (!yes) return;
+  delete state.config.projects[old];
+  if (state.config.current_project === old) {
+    state.config.current_project = Object.keys(state.config.projects)[0];
+  }
+  state.checkStates = {};
+  renderProjects(); renderLogList(); saveConfig(true);
+  renderProjManager();
+  addLog(`已删除项目: ${old}`, 'warn');
+}
+
+function openProjManager() { renderProjManager(); $('#projDialog').hidden = false; }
+function renderProjManager() {
+  const list = $('#projList');
+  list.replaceChildren();
+  Object.keys(state.config.projects).forEach(name => {
+    const row = document.createElement('div');
+    row.className = 'proj-item';
+    const nm = document.createElement('span');
+    nm.className = 'name';
+    nm.textContent = name;
+    nm.title = name;
+    if (name === state.config.current_project) {
+      const cur = document.createElement('span');
+      cur.className = 'cur';
+      cur.textContent = '当前';
+      nm.appendChild(cur);
     }
-
-    function persistProjects() {
-      localStorage.setItem(projectStorageKey, JSON.stringify({ currentProject, projects }));
+    const cnt = document.createElement('span');
+    cnt.className = 'cnt';
+    cnt.textContent = state.config.projects[name].types.length + ' 条';
+    const mk = (text, cls, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ghost ' + (cls || '');
+      b.style.height = '26px';
+      b.textContent = text;
+      b.addEventListener('click', fn);
+      return b;
+    };
+    const actions = [];
+    if (name !== state.config.current_project) {
+      actions.push(mk('切换', '', () => { switchProject(name); renderProjManager(); }));
     }
+    actions.push(
+      mk('重命名', '', () => renameProjectFlow(name)),
+      mk('删除', 'danger', () => deleteProjectFlow(name)),
+    );
+    row.append(nm, cnt, ...actions);
+    list.appendChild(row);
+  });
+}
+function closeProjDialog() { $('#projDialog').hidden = true; }
 
-    function persistCurrentProject() {
-      if (projects[currentProject]) projects[currentProject].types = readRenderedTypes();
-      persistProjects();
+/* ════════ 日志列表 ════════ */
+function renderLogList() {
+  const wrap = $('#logRows');
+  wrap.replaceChildren();
+  const types = currentTypes();
+  $('#emptyHint').hidden = types.length > 0;
+  types.forEach((lt, idx) => wrap.appendChild(buildLogRow(lt, idx, types.length)));
+  updateCounts();
+  updateSelectAllCb();
+}
+
+const BADGE_ICONS = {
+  empty:   '<svg viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>',
+  idle:    '<svg viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  checking:'<svg viewBox="0 0 24 24" class="icon-spin" style="stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;"><path d="M21 12a9 9 0 1 1-3-6.7"/></svg>',
+  ok:      '<svg viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 5-5.5"/></svg>',
+  partial: '<svg viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" opacity="0.25"/><path d="M12 8v4.5"/><circle cx="12" cy="16" r=".6" fill="currentColor"/></svg>',
+  missing: '<svg viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;"><circle cx="12" cy="12" r="9"/><path d="M12 8v4.5"/><circle cx="12" cy="16" r=".6" fill="currentColor"/></svg>',
+  fail:    '<svg viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>',
+};
+const CHECK_BADGES = {
+  idle:    { text: '未检测', cls: '' },
+  empty:   { text: '空目录', cls: '' },
+  checking:{ text: '正在检测…', cls: 'checking' },
+  ok:      { text: '路径正常', cls: 'ok' },
+  partial: { text: '部分检测成功（部分目录无权限）', cls: 'partial' },
+  missing: { text: '路径不存在', cls: 'missing' },
+  fail:    { text: '检测失败', cls: 'fail' },
+};
+
+function makeCheckBadge(key) {
+  const st = state.checkStates[key] || 'idle';
+  const cfg = CHECK_BADGES[st] || CHECK_BADGES.idle;
+  const lt = currentTypes().find(t => t.key === key);
+  const scan = lt ? state.scans[lt.device_path] : null;
+  const tip = (st === 'ok' && scan && !scan.complete) ? '路径正常（部分目录无权限）' : cfg.text;
+  const el = document.createElement('span');
+  el.className = 'state-badge ' + cfg.cls;
+  el.dataset.key = key;
+  el.title = tip;
+  el.setAttribute('aria-label', tip);
+  el.innerHTML = BADGE_ICONS[st] || BADGE_ICONS.idle;
+  return el;
+}
+
+function fmtSize(bytes) {
+  if (bytes == null) return '-';
+  if (bytes >= 1073741824) return (bytes / 1073741824).toFixed(1) + ' GB';
+  if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
+  if (bytes >= 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return bytes + ' B';
+}
+
+function setCheckState(key, st) {
+  state.checkStates[key] = st;
+  const el = document.querySelector(`.state-badge[data-key="${key}"]`);
+  if (!el) return;
+  const cfg = CHECK_BADGES[st] || CHECK_BADGES.idle;
+  el.className = 'state-badge ' + cfg.cls;
+  el.title = cfg.text;
+  el.setAttribute('aria-label', cfg.text);
+  el.innerHTML = BADGE_ICONS[st] || BADGE_ICONS.idle;
+}
+
+function buildLogRow(lt, idx, total) {
+  const row = document.createElement('div');
+  row.className = 'log-row' + (lt.enabled ? ' selected' : '');
+  row.dataset.key = lt.key;
+
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.checked = !!lt.enabled;
+  cb.title = '导出时包含此日志';
+  cb.addEventListener('click', e => e.stopPropagation());
+  cb.addEventListener('change', () => {
+    lt.enabled = cb.checked;
+    row.classList.toggle('selected', cb.checked);
+    updateCounts();
+    updateSelectAllCb();
+    updateExportState();
+    saveConfig();
+  });
+
+  const main = document.createElement('div');
+  main.className = 'log-main';
+  const nameEl = document.createElement('div');
+  nameEl.className = 'log-name';
+  nameEl.textContent = lt.label;
+  nameEl.title = lt.label + (lt.remark ? '\n备注: ' + lt.remark : '');
+  const pathEl = document.createElement('div');
+  pathEl.className = 'log-path' + (lt.device_path ? '' : ' missing');
+  pathEl.textContent = lt.device_path || '（未设置设备路径）';
+  pathEl.title = lt.device_path + (lt.remark ? '\n备注: ' + lt.remark : '');
+  pathEl.addEventListener('click', e => {
+    e.stopPropagation();
+    copyText(lt.device_path, '路径');
+  });
+  main.append(nameEl, pathEl);
+
+  const stateWrap = document.createElement('div');
+  stateWrap.className = 'col-state';
+  stateWrap.appendChild(makeCheckBadge(lt.key));
+
+  const detailWrap = document.createElement('div');
+  detailWrap.className = 'col-detail';
+  const scan = state.scans[lt.device_path];
+  if (scan && scan.ok) {
+    const stats = document.createElement('div');
+    stats.className = 'detail-stats';
+    stats.textContent = `${scan.totals.files.toLocaleString()} 个文件`;
+    const sub = document.createElement('div');
+    sub.className = 'detail-sub';
+    sub.textContent = `${scan.totals.dirs.toLocaleString()} 个文件夹 · ${fmtSize(scan.totals.bytes)}`;
+    detailWrap.title = `${scan.totals.files.toLocaleString()} 个文件，${scan.totals.dirs.toLocaleString()} 个文件夹 (${fmtSize(scan.totals.bytes)})`;
+    detailWrap.append(stats, sub);
+  } else {
+    detailWrap.textContent = '–';
+    detailWrap.style.color = 'var(--text-3)';
+  }
+
+  const scopeWrap = document.createElement('div');
+  scopeWrap.className = 'col-scope';
+  const expSel = getExportSelection(lt.key);
+  const tag = document.createElement('span');
+  if (expSel && expSel.items && expSel.items.length) {
+    const fCnt = expSel.files || 0;
+    const dCnt = expSel.dirs || 0;
+    let labelText = '';
+    if (expSel.invalidated) labelText = '部分选择已失效';
+    else if (fCnt > 0 && dCnt === 0) labelText = `已选 ${fCnt} 个文件`;
+    else if (dCnt > 0 && fCnt === 0) labelText = `已选 ${dCnt} 个目录`;
+    else labelText = `已选 ${expSel.items.length} 项`;
+    tag.className = 'scope-tag ' + (expSel.invalidated ? 'warn' : 'custom');
+    tag.textContent = labelText;
+    tag.title = `精细导出: ${fCnt} 个文件 · ${dCnt} 个目录 · ${fmtSize(expSel.bytes || 0)}` +
+                (expSel.invalidated ? '\n部分路径已失效，请重新确认' : '');
+    scopeWrap.appendChild(tag);
+    const clrBtn = document.createElement('button');
+    clrBtn.type = 'button';
+    clrBtn.className = 'scope-clear-btn';
+    clrBtn.textContent = '清除';
+    clrBtn.title = '清除导出选择，恢复为全部导出';
+    clrBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      clearExportSelection(lt.key);
+    });
+    scopeWrap.appendChild(clrBtn);
+  } else {
+    tag.className = 'scope-tag all';
+    tag.textContent = '全部';
+    tag.title = '未配置详情选择，将导出整个日志根目录';
+    scopeWrap.appendChild(tag);
+  }
+
+  const actionWrap = document.createElement('div');
+  actionWrap.className = 'col-action';
+  const viewLink = document.createElement('button');
+  viewLink.type = 'button';
+  viewLink.className = 'detail-link';
+  viewLink.textContent = '查看详情';
+  const canView = !!(state.adbAvailable && state.deviceConnected && lt.device_path);
+  viewLink.disabled = !canView;
+  viewLink.title = !lt.device_path
+    ? '未设置设备路径'
+    : (!state.adbAvailable
+        ? 'ADB 不可用，无法查看详情'
+        : (!state.deviceConnected ? '设备未连接，无法查看详情' : '查看目录详情'));
+  viewLink.addEventListener('click', e => {
+    e.stopPropagation();
+    openTreeDialog(lt);
+  });
+  actionWrap.appendChild(viewLink);
+
+  const more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'more-btn';
+  more.textContent = '⋯';
+  more.title = '更多操作';
+  more.setAttribute('aria-label', '更多操作');
+  more.addEventListener('click', e => {
+    e.stopPropagation();
+    openRowMenu(e.currentTarget, lt, idx, total);
+  });
+
+  row.addEventListener('click', () => {
+    cb.checked = !cb.checked;
+    cb.dispatchEvent(new Event('change'));
+  });
+  row.append(cb, main, detailWrap, scopeWrap, actionWrap, stateWrap, more);
+  return row;
+}
+
+function updateCounts() {
+  const types = currentTypes();
+  const selected = types.filter(t => t.enabled).length;
+  $('#selectedCount').textContent = `${selected} / ${types.length}`;
+}
+
+function updateSelectAllCb() {
+  const cb = $('#selectAllCb');
+  const types = currentTypes();
+  const selected = types.filter(t => t.enabled).length;
+  cb.checked = types.length > 0 && selected === types.length;
+  cb.indeterminate = selected > 0 && selected < types.length;
+}
+
+function onSelectAll(value) {
+  currentTypes().forEach(t => { t.enabled = value; });
+  renderLogList();
+  updateExportState();
+  saveConfig();
+}
+
+async function deleteLog(key) {
+  const types = currentTypes();
+  const lt = types.find(t => t.key === key);
+  if (!lt) return;
+  const yes = await confirmModal('删除日志', `确定删除日志「${lt.label}」？`);
+  if (!yes) return;
+  currentProject().types = types.filter(t => t.key !== key);
+  delete state.checkStates[key];
+  renderLogList();
+  updateExportState();
+  saveConfig();
+  addLog(`已删除日志: ${lt.label}`, 'warn');
+}
+
+function copyText(text, what) {
+  if (!text) { addLog(`${what}为空，未复制`, 'warn'); return; }
+  navigator.clipboard.writeText(text).then(
+    () => addLog(`${what}已复制到剪贴板`),
+    () => addLog('复制失败', 'error'));
+}
+
+function closeRowMenu() { $('#rowMenu').hidden = true; }
+function openRowMenu(anchor, lt) {
+  const menu = $('#rowMenu');
+  menu.replaceChildren();
+  const mk = (text, fn, cls = '') => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.textContent = text;
+    b.addEventListener('click', () => { closeRowMenu(); fn(); });
+    return b;
+  };
+  menu.append(
+    mk('编辑', () => openLogDialog('edit', lt.key)),
+    mk('检测路径', () => checkPath(lt.key)),
+    mk('复制路径', () => copyText(lt.device_path, '路径')),
+    Object.assign(document.createElement('div'), { className: 'sep' }),
+    mk('删除', () => deleteLog(lt.key), 'danger'),
+  );
+  const rect = anchor.getBoundingClientRect();
+  menu.hidden = false;
+  const menuH = menu.offsetHeight || 220;
+  let top = rect.bottom + 4;
+  if (top + menuH > window.innerHeight - 8) top = rect.top - menuH - 4;
+  menu.style.left = Math.min(rect.right - 136, window.innerWidth - 148) + 'px';
+  menu.style.top = Math.max(8, top) + 'px';
+  document.addEventListener('click', function onDoc(e) {
+    if (!menu.contains(e.target)) { closeRowMenu(); document.removeEventListener('click', onDoc); }
+  });
+}
+
+/* ════════ 日志编辑弹窗 ════════ */
+let editingKey = null;
+function openLogDialog(mode, key) {
+  editingKey = mode === 'edit' ? key : null;
+  const lt = mode === 'edit' ? currentTypes().find(t => t.key === key) : null;
+  $('#logDialogTitle').textContent = mode === 'edit' ? '编辑日志' : '新增日志';
+  $('#dlgName').value = lt ? lt.label : '';
+  $('#dlgPath').value = lt ? lt.device_path : '';
+  $('#dlgRemark').value = lt ? (lt.remark || '') : '';
+  $('#dlgEnabled').checked = lt ? !!lt.enabled : false;
+  setDialogNote('');
+  $('#logDialog').hidden = false;
+  $('#dlgName').focus();
+}
+function closeLogDialog() { $('#logDialog').hidden = true; }
+function setDialogNote(text, cls = '') {
+  const el = $('#dialogStatus');
+  el.textContent = text;
+  el.style.color = cls === 'ok' ? 'var(--ok)' : cls === 'err' ? 'var(--err)' : 'var(--text-2)';
+}
+function saveLogDialog() {
+  const label = $('#dlgName').value.trim();
+  const path = $('#dlgPath').value.trim();
+  const remark = $('#dlgRemark').value.trim();
+  const enabled = $('#dlgEnabled').checked;
+  if (!label) { addLog('请输入日志名称', 'warn'); return; }
+  if (!path) { addLog('请输入设备路径', 'warn'); return; }
+  const types = currentTypes();
+  if (editingKey) {
+    const lt = types.find(t => t.key === editingKey);
+    if (lt) {
+      if (lt.device_path !== path) {
+        delete state.scans[lt.device_path];
+        delete state.scans[path];
+        delete state.checkStates[editingKey];
+        clearExportSelection(editingKey, true);
+      }
+      Object.assign(lt, { label, device_path: path, remark, enabled });
     }
+    addLog(`已更新日志: ${label}`, 'ok');
+  } else {
+    types.push({ key: 'custom_' + Date.now(), label, device_path: path,
+                 remark, enabled, pull_type: 'tar' });
+    addLog(`已新增日志: ${label}`, 'ok');
+  }
+  closeLogDialog();
+  renderLogList();
+  updateExportState();
+  saveConfig(true);
+}
+async function dialogCheckPath() {
+  const path = $('#dlgPath').value.trim();
+  if (!path) { setDialogNote('请先填写设备路径', 'err'); return; }
+  setDialogNote('正在检测…');
+  try {
+    const res = await fetch('/api/check_path', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path }),
+    });
+    const data = await res.json();
+    if (data.ok) setDialogNote('✓ 路径存在', 'ok');
+    else setDialogNote('✗ ' + (data.error || data.detail || '路径不存在'), 'err');
+  } catch (e) {
+    setDialogNote('✗ 检测失败: ' + e.message, 'err');
+  }
+}
+async function checkPath(key, opts = {}) {
+  const lt = currentTypes().find(t => t.key === key);
+  if (!lt) return null;
+  if (!lt.device_path) { addLog(`${lt.label}: 未设置设备路径`, 'warn'); return null; }
+  // 复用同一日志目录正在进行的检测任务，不重复发起请求
+  if (state.inFlightScans[key]) {
+    return state.inFlightScans[key].promise;
+  }
+  const manageLock = !opts.skipBusy;
+  if (manageLock) {
+    if (state.exporting || state.checking) {
+      addLog('已有任务正在执行，请稍后再试', 'warn');
+      return null;
+    }
+    state.checking = true;
+    $('#batchCheckBtn').disabled = true;
+  }
+  setCheckState(key, 'checking');
+  const controller = new AbortController();
+  const task = { promise: null, controller, startedAt: Date.now(), aborted: false };
+  const timer = setTimeout(() => controller.abort(), 185000);
 
-    function renderProjectOptions() {
-      projectSelect.replaceChildren();
-      Object.keys(projects).forEach(name => {
-        const option = document.createElement('option');
-        option.value = name;
-        option.textContent = name;
-        projectSelect.appendChild(option);
+  task.promise = (async () => {
+    try {
+      const res = await fetch('/api/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: lt.device_path, recursive: true }),
+        signal: controller.signal,
       });
-      projectSelect.value = currentProject;
-    }
-
-    function renderLogTypes() {
-      logTypesContainer.replaceChildren();
-      logTypesContainer.classList.toggle('selection-clear', selectionMode === 'clear');
-      logTypesContainer.classList.toggle('selection-delete', selectionMode === 'delete');
-      const types = (projects[currentProject] && projects[currentProject].types) || [];
-      types.forEach(type => {
-        const row = document.createElement('div');
-        row.className = 'log-row';
-        row.dataset.key = type.key;
-        row.dataset.pullType = type.pullType || 'tar';
-
-        const label = document.createElement('label');
-        label.className = 'check-label';
-        const checkbox = document.createElement('input');
-        checkbox.className = 'export-choice';
-        checkbox.type = 'checkbox';
-        checkbox.checked = Boolean(type.enabled);
-        label.append(checkbox, document.createTextNode(type.label));
-
-        const path = document.createElement('input');
-        path.type = 'text';
-        path.value = type.path || '';
-        path.setAttribute('aria-label', type.label + '设备路径');
-
-        row.append(label, path);
-        checkbox.addEventListener('change', persistCurrentProject);
-        path.addEventListener('input', persistCurrentProject);
-        if (selectionMode === 'clear') {
-          const action = document.createElement('label');
-          action.className = 'row-action clear-action';
-          const choice = document.createElement('input');
-          choice.className = 'clear-choice';
-          choice.type = 'checkbox';
-          choice.setAttribute('aria-label', type.label + '清空选择');
-          action.appendChild(choice);
-          choice.addEventListener('change', updateActionButtons);
-          row.appendChild(action);
-        } else if (selectionMode === 'delete') {
-          const action = document.createElement('label');
-          action.className = 'row-action delete-action';
-          const choice = document.createElement('input');
-          choice.className = 'delete-choice';
-          choice.type = 'checkbox';
-          choice.setAttribute('aria-label', type.label + '删除选择');
-          action.appendChild(choice);
-          choice.addEventListener('change', updateActionButtons);
-          row.appendChild(action);
-        }
-        logTypesContainer.appendChild(row);
-      });
-      updateActionButtons();
-    }
-
-    function updateActionButtons() {
-      const clearButton = document.querySelector('#clearLogsBtn');
-      const clearConfirmButton = document.querySelector('#clearConfirmBtn');
-      const deleteButton = document.querySelector('#deleteLogBtn');
-      const deleteConfirmButton = document.querySelector('#deleteConfirmBtn');
-      const clearSelected = Boolean(logTypesContainer.querySelector('.clear-choice:checked'));
-      const deleteSelected = Boolean(logTypesContainer.querySelector('.delete-choice:checked'));
-      if (selectionMode === 'clear') {
-        clearButton.textContent = '取消';
-        clearButton.disabled = false;
-        clearConfirmButton.hidden = false;
-        clearConfirmButton.disabled = !clearSelected;
-        deleteButton.textContent = '删除日志类型';
-        deleteButton.disabled = false;
-        deleteConfirmButton.hidden = true;
-      } else if (selectionMode === 'delete') {
-        clearButton.textContent = '清空目录日志';
-        clearButton.disabled = false;
-        clearConfirmButton.hidden = true;
-        deleteButton.textContent = '取消';
-        deleteButton.disabled = false;
-        deleteConfirmButton.hidden = false;
-        deleteConfirmButton.disabled = !deleteSelected;
+      const data = await res.json();
+      if (!res.ok || !data.ok || !data.exists) {
+        const isMissing = res.ok && !data.exists && /不存在|No such/i.test(data.error || '');
+        setCheckState(key, isMissing ? 'missing' : 'fail');
+        state.scans[lt.device_path] = data;
+        addLog(`${lt.label} ${isMissing ? '设备路径不存在' : '检测失败'}：` +
+               (data.error || data.detail || `HTTP ${res.status}`),
+               isMissing ? 'warn' : 'error');
+        renderLogList();
+        return data;
+      }
+      state.scans[lt.device_path] = data;
+      revalidateExportSelection(lt, data);
+      if (data.totals.files === 0 && data.totals.dirs === 0) {
+        setCheckState(key, 'empty');
       } else {
-        clearButton.textContent = '清空目录日志';
-        clearButton.disabled = false;
-        clearConfirmButton.hidden = true;
-        clearConfirmButton.disabled = true;
-        deleteButton.textContent = '删除日志类型';
-        deleteButton.disabled = false;
-        deleteConfirmButton.hidden = true;
-        deleteConfirmButton.disabled = true;
+        setCheckState(key, 'ok');
+        if (!data.complete) {
+          const badge = document.querySelector(`.state-badge[data-key="${key}"]`);
+          if (badge) {
+            badge.title = '路径正常（部分目录无权限）';
+            badge.setAttribute('aria-label', '路径正常（部分目录无权限）');
+          }
+        }
       }
-    }
-
-    renderProjectOptions();
-    renderLogTypes();
-    persistProjects();
-
-    projectSelect.addEventListener('change', () => {
-      persistCurrentProject();
-      currentProject = projectSelect.value;
-      selectionMode = '';
-      renderLogTypes();
-      persistProjects();
-      addLog('已切换项目: ' + currentProject, 'muted');
-    });
-
-    document.querySelector('#deleteLogBtn').addEventListener('click', () => {
-      if (selectionMode === 'delete') {
-        selectionMode = '';
-        renderLogTypes();
-        addLog('已取消删除日志类型选择', 'muted');
-        return;
-      }
-      selectionMode = 'delete';
-      renderLogTypes();
-      addLog('已进入删除日志类型选择模式', 'muted');
-    });
-
-    function deleteSelectedTypes() {
-      const keys = [...logTypesContainer.querySelectorAll('.delete-choice:checked')]
-        .map(input => input.closest('.log-row').dataset.key);
-      if (!keys.length) return;
-      const currentTypes = projects[currentProject].types;
-      const deleted = currentTypes
-        .map((type, index) => ({ type, index }))
-        .filter(item => keys.includes(item.type.key));
-      const names = currentTypes
-        .filter(type => keys.includes(type.key))
-        .map(type => type.label)
-        .join('、');
-      pendingDelete = { project: currentProject, deleted };
-      projects[currentProject].types = currentTypes
-        .filter(type => !keys.includes(type.key));
-      selectionMode = '';
-      renderLogTypes();
-      persistProjects();
-      addLog('已删除日志类型: ' + names, 'ok');
-      showUndoToast('已删除：' + names);
-    }
-
-    document.querySelector('#deleteConfirmBtn').addEventListener('click', deleteSelectedTypes);
-
-    function undoLastDelete() {
-      if (!pendingDelete) return;
-      const undo = pendingDelete;
-      pendingDelete = null;
-      hideToast();
-      const project = projects[undo.project];
-      if (!project) {
-        showToast('撤销失败：项目已不存在');
-        return;
-      }
-      const existingKeys = new Set(project.types.map(type => type.key));
-      undo.deleted
-        .sort((left, right) => left.index - right.index)
-        .forEach(item => {
-          if (existingKeys.has(item.type.key)) return;
-          project.types.splice(Math.min(item.index, project.types.length), 0, item.type);
-          existingKeys.add(item.type.key);
-        });
-      if (currentProject === undo.project) {
-        selectionMode = '';
-        renderLogTypes();
-      }
-      persistProjects();
-      addLog('已撤销删除: ' + undo.deleted.map(item => item.type.label).join('、'), 'ok');
-      showToast('已撤销删除');
-    }
-
-    document.querySelector('#clearLogsBtn').addEventListener('click', () => {
-      if (selectionMode === 'clear') {
-        selectionMode = '';
-        renderLogTypes();
-        addLog('已取消清空目录日志选择', 'muted');
-        return;
-      }
-      selectionMode = 'clear';
-      renderLogTypes();
-      addLog('已进入清空目录日志选择模式', 'muted');
-    });
-
-    function clearSelectedLogs() {
-      const selectedRows = [...logTypesContainer.querySelectorAll('.clear-choice:checked')]
-        .map(input => input.closest('.log-row'));
-      if (!selectedRows.length) return;
-      const rows = selectedRows.map(row => ({
-        label: row.querySelector('.check-label').textContent.trim(),
-        devicePath: row.querySelector('input[type="text"]').value.trim(),
-      }));
-      const missingPath = rows.filter(item => !item.devicePath);
-      if (missingPath.length) {
-        addLog('以下清空目录日志设备路径为空: ' + missingPath.map(item => item.label).join('、'), 'warn');
-        showToast('请补全要清空目录日志的设备路径');
-        return;
-      }
-      addLog('已选择清空目录日志: ' + rows.map(item => item.label).join('、'), 'warn');
-      showToast('设备目录批量清空请在设备侧手动执行');
-      selectionMode = '';
-      renderLogTypes();
-    }
-
-    document.querySelector('#clearConfirmBtn').addEventListener('click', clearSelectedLogs);
-
-    function renderStatus(data) {
-      const adb = document.querySelector('#adbStatus');
-      const device = document.querySelector('#deviceStatus');
-      adb.innerHTML = 'adb: <strong>' + (data.adb_available ? '✓ 可用' : '✗ 未找到') + '</strong>';
-      device.innerHTML = '设备: <strong>' + (data.device_connected ? '✓ 已连接' : '✗ 未连接') + '</strong>';
-      adb.style.color = data.adb_available ? 'var(--green)' : 'var(--red)';
-      device.style.color = data.device_connected ? 'var(--green)' : 'var(--red)';
-      const path = document.querySelector('#savePath');
-      if (data.default_save_path) {
-        defaultSavePath = data.default_save_path;
-        if (path.value === 'C:/Users/Lenovo/Desktop') path.value = defaultSavePath;
-      }
-    }
-
-    async function refreshStatus() {
-      const response = await fetch('/api/status', { cache: 'no-store' });
-      if (!response.ok) throw new Error('本地导出服务未启动');
-      const data = await response.json();
-      renderStatus(data);
+      renderLogList();
+      addLog(`${lt.label} 递归检测完成: ${data.totals.files} 个文件, ` +
+             `${data.totals.dirs} 个目录, ${fmtSize(data.totals.bytes)}` +
+             (data.writing.length ? `（${data.writing.length} 个疑似写入中）` : ''),
+             'success');
       return data;
+    } catch (e) {
+      if (task.aborted) {
+        setCheckState(key, 'idle');
+        addLog(`${lt.label} 已取消检测`, 'warn');
+        renderLogList();
+        return { ok: false, cancelled: true, error: '已取消检测' };
+      }
+      setCheckState(key, 'fail');
+      const msg = e.name === 'AbortError' ? '检测超时' : e.message;
+      addLog(`${lt.label} 检测失败: ${msg}`, 'error');
+      renderLogList();
+      return { ok: false, error: msg };
+    } finally {
+      clearTimeout(timer);
+      delete state.inFlightScans[key];
+      if (manageLock) {
+        state.checking = false;
+        $('#batchCheckBtn').disabled = false;
+      }
     }
+  })();
 
-    refreshStatus().catch(() => {
-      document.querySelector('#adbStatus').innerHTML = 'adb: <strong>预览模式</strong>';
-      document.querySelector('#deviceStatus').innerHTML = '设备: <strong>等待本地服务</strong>';
-      document.querySelector('#adbStatus').style.color = 'var(--muted)';
-      document.querySelector('#deviceStatus').style.color = 'var(--muted)';
-    });
+  state.inFlightScans[key] = task;
+  return task.promise;
+}
+async function batchCheck() {
+  if (state.exporting || state.checking) {
+    addLog('已有任务正在执行，请稍后再试', 'warn');
+    return;
+  }
+  const types = currentTypes().filter(t => t.device_path);
+  if (!types.length) { addLog('没有可检测的日志路径', 'warn'); return; }
+  state.checking = true;
+  $('#batchCheckBtn').disabled = true;
+  addLog(`批量检测 ${types.length} 条路径…`);
+  const t0 = performance.now();
+  try {
+    for (const lt of types) await checkPath(lt.key, { skipBusy: true });
+    addLog(`批量检测完成，耗时 ${((performance.now() - t0) / 1000).toFixed(1)}s`);
+  } finally {
+    state.checking = false;
+    $('#batchCheckBtn').disabled = false;
+  }
+}
 
-    document.querySelector('#refreshBtn').addEventListener('click', async () => {
-      try {
-        await refreshStatus();
-        addLog('设备状态已刷新', 'ok');
-        showToast('设备状态已刷新');
-      } catch (error) {
-        addLog(error.message, 'warn');
-        showToast(error.message);
-      }
-    });
+/* ════════ 设备状态 ════════ */
+function setPill(el, ok, text) {
+  el.className = 'status-item' + (ok ? '' : ' bad');
+  el.innerHTML = '<span class="dot"></span>' + text;
+}
+async function refreshStatus() {
+  const prevAdb = state.adbAvailable;
+  const prevConn = state.deviceConnected;
+  try {
+    const res = await fetch('/api/status');
+    const data = await res.json();
+    state.adbAvailable = data.adb_available;
+    state.deviceConnected = data.device_connected;
+    setPill($('#adbStatus'), data.adb_available,
+            'ADB ' + (data.adb_available ? '可用' : '未找到'));
+    setPill($('#deviceStatus'), data.device_connected,
+            '设备' + (data.device_connected ? '已连接' : '未连接'));
+    if (!data.device_connected || prevConn !== data.device_connected || prevAdb !== data.adb_available) {
+      state.scans = {};
+      state.checkStates = {};
+      renderLogList();
+    }
+    updateExportState();
+    return data;
+  } catch {
+    setPill($('#adbStatus'), false, 'ADB 服务未响应');
+    setPill($('#deviceStatus'), false, '设备未知');
+    state.adbAvailable = false;
+    state.deviceConnected = false;
+    state.scans = {};
+    state.checkStates = {};
+    renderLogList();
+    updateExportState();
+    return { adb_available: false, device_connected: false };
+  }
+}
 
-    document.querySelector('#resetBtn').addEventListener('click', () => {
-      if (!window.confirm('确定要重置所有配置吗？')) return;
-      projects = { 'Example Project': JSON.parse(JSON.stringify(defaultProject)) };
-      currentProject = 'Example Project';
-      selectionMode = '';
-      renderProjectOptions();
-      renderLogTypes();
-      persistProjects();
-      document.querySelector('#savePath').value = defaultSavePath;
-      document.querySelector('#interval').value = 30;
-      addLog('配置已重置为默认状态', 'warn');
-    });
+/* ════════ 导出 ════════ */
+function syncToConfig() { state.config.save_path = $('#savePath').value; }
 
-    document.querySelector('#browseBtn').addEventListener('click', () => {
-      showToast('请在路径框中填写本机保存目录');
-      addLog('浏览按钮在网页中不能调用系统目录选择器，请直接填写本地路径', 'muted');
-    });
+function collectSelected() {
+  const types = currentTypes();
+  return {
+    rows: types.filter(t => t.enabled && t.device_path.trim())
+               .map(t => ({ label: t.label, devicePath: t.device_path.trim(),
+                            pullType: t.pull_type || 'tar', key: t.key })),
+    missing: types.filter(t => t.enabled && !t.device_path.trim()),
+  };
+}
 
-    document.querySelector('#addProjectBtn').addEventListener('click', async () => {
-      const name = await askText('添加项目', '项目名称:');
-      if (!name || !name.trim()) return;
-      const projectName = name.trim();
-      if (projects[projectName]) {
-        showToast('项目已存在');
-        return;
-      }
-      persistCurrentProject();
-      selectionMode = '';
-      projects[projectName] = {
-        types: [
-          { key: 'example_log_a', label: '示例日志 A', path: '', pullType: 'directory', enabled: false },
-          { key: 'example_log_c', label: '示例日志 C', path: '', pullType: 'tar', enabled: false },
-        ],
+function updateExportState() {
+  const btn = $('#exportBtn');
+  const rows = currentTypes().filter(t => t.enabled && t.device_path.trim()).length;
+  const busy = !!state.exporting;
+
+  if (busy) {
+    setStatus(state.exportCancelling ? '正在取消导出…' : '正在导出…', 'running');
+    btn.classList.remove('primary');
+    btn.classList.add('danger-outline');
+    $('#exportBtnText').textContent = state.exportCancelling ? '正在取消…' : '取消导出';
+    btn.disabled = !!state.exportCancelling;
+    btn.title = '点击取消当前导出任务';
+    const pop = $('#exportSettingsPopover');
+    if (pop && !pop.hidden) {
+      pop.hidden = true;
+      $('#exportSettingsBtn').classList.remove('active');
+      $('#exportSettingsBtn').setAttribute('aria-expanded', 'false');
+    }
+  } else {
+    btn.classList.remove('danger-outline');
+    btn.classList.add('primary');
+    $('#exportBtnText').textContent = `立即导出 (${rows})`;
+    let reason = '';
+    if (!currentTypes().length) reason = '当前项目没有日志配置';
+    else if (!rows) reason = '请先勾选要导出的日志';
+    else if (!($('#savePath').value || '').trim()) reason = '请先设置保存位置';
+    else if (!state.adbAvailable) reason = 'ADB 不可用';
+    else if (!state.deviceConnected) reason = '设备未连接';
+    btn.disabled = !!reason;
+    btn.title = reason || '立即导出选中的日志';
+  }
+
+  // 导出过程中禁用压缩导出、导出设置、保存路径浏览与项目/列表操作
+  $('#compressExportBtn').disabled = busy;
+  $('#exportSettingsBtn').disabled = busy;
+  $('#savePath').disabled = busy;
+  $('#browseBtn').disabled = busy;
+  $('#addLogBtn').disabled = busy;
+  $('#projectSelect').disabled = busy;
+  $('#manageProjectBtn').disabled = busy;
+  $('#batchCheckBtn').disabled = busy || state.checking;
+}
+
+async function manualExport() {
+  if (state.exporting) {
+    if (!state.exportJobId || state.exportCancelling) return;
+    state.exportCancelling = true;
+    updateExportState();
+    addLog('正在取消导出…', 'warn');
+    try {
+      await apiPost('/api/export_cancel', { job_id: state.exportJobId });
+    } catch {}
+    return;
+  }
+  const rows = currentTypes()
+    .filter(t => t.enabled && t.device_path.trim())
+    .map(t => {
+      const sel = getExportSelection(t.key);
+      const item = {
+        label: t.label,
+        devicePath: t.device_path.trim(),
+        pullType: t.pull_type || 'tar',
+        key: t.key,
+        totalBytes: (state.detectCache?.[t.key]?.totalBytes) || 0,
       };
-      currentProject = projectName;
-      renderProjectOptions();
-      renderLogTypes();
-      persistProjects();
-      addLog('已添加项目: ' + projectName + '（默认包含两个示例日志类型）', 'ok');
+      if (sel && sel.items && sel.items.length > 0) {
+        item.selectedItems = sel.items;
+      }
+      return item;
     });
+  let reason = '';
+  if (!rows.length) reason = '请先勾选要导出的日志';
+  else if (!($('#savePath').value || '').trim()) reason = '请先设置保存位置';
+  else if (!state.adbAvailable) reason = 'ADB 不可用';
+  else if (!state.deviceConnected) reason = '设备未连接';
+  if (reason) { addLog('无法导出: ' + reason, 'warn'); return; }
 
-    document.querySelector('#renameBtn').addEventListener('click', async () => {
-      const name = await askText('重命名项目', '新的项目名称:', currentProject);
-      if (!name || !name.trim()) return;
-      const newName = name.trim();
-      if (newName === currentProject) return;
-      if (projects[newName]) {
-        showToast('项目已存在');
-        return;
-      }
-      persistCurrentProject();
-      selectionMode = '';
-      projects[newName] = projects[currentProject];
-      delete projects[currentProject];
-      currentProject = newName;
-      renderProjectOptions();
-      renderLogTypes();
-      persistProjects();
-      addLog('项目已重命名为: ' + newName, 'ok');
+  const compress = state.config ? (state.config.compress_export !== false) : true;
+  const cleanupTar = state.config ? (state.config.cleanup_tar !== false) : true;
+  const fineCount = rows.filter(r => r.selectedItems && r.selectedItems.length).length;
+  state.exporting = true;
+  state.exportCancelling = false;
+  state.exportJobId = null;
+  updateExportState();
+  addLog(`开始${compress ? '压缩' : ''}导出（${rows.length} 条日志` +
+         (fineCount ? `，其中 ${fineCount} 条使用精细导出范围` : '，全量导出') +
+         `）→ ${$('#savePath').value.trim()}`);
+  try {
+    if (window.location.protocol === 'file:')
+      throw new Error('请通过 http://127.0.0.1:4173/preview.html 打开');
+    const startRes = await fetch('/api/export_start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ save_path: $('#savePath').value.trim(), compress, cleanup_tar: cleanupTar, logs: rows }),
     });
+    const startData = await startRes.json();
+    if (!startRes.ok || !startData.job_id) throw new Error(startData.error || '启动导出失败');
+    state.exportJobId = startData.job_id;
 
-    document.querySelector('#addLogBtn').addEventListener('click', async () => {
-      const name = await askText('添加日志类型', '日志名称:');
-      if (!name) return;
-      const path = await askText('添加日志类型', '设备路径:');
-      if (!name || !path) return;
-      persistCurrentProject();
-      selectionMode = '';
-      projects[currentProject].types.push({
-        key: 'custom_' + Date.now(),
-        label: name.trim(),
-        path: path.trim(),
-        pullType: 'tar',
-        enabled: false,
-      });
-      renderLogTypes();
-      persistProjects();
-      addLog('已添加日志类型: ' + name.trim(), 'ok');
-    });
-
-    document.querySelector('#exportBtn').addEventListener('click', async () => {
-      const selected = [...document.querySelectorAll('#logTypes .export-choice:checked')];
-      if (!selected.length) {
-        addLog('当前项目未启用任何日志类型，跳过导出', 'warn');
-        showToast('请至少选择一种日志类型');
-        return;
-      }
-      const savePath = document.querySelector('#savePath').value.trim();
-      if (!savePath) {
-        addLog('本地保存路径未设置，跳过导出', 'warn');
-        showToast('请先设置本地保存路径');
-        return;
-      }
-
-      const rows = selected.map(checkbox => {
-        const row = checkbox.closest('.log-row');
-        return {
-          label: row.querySelector('.check-label').textContent.trim(),
-          devicePath: row.querySelector('input[type="text"]').value.trim(),
-          pullType: row.dataset.pullType || 'tar',
-        };
-      });
-      const missingPath = rows.filter(item => !item.devicePath);
-      if (missingPath.length) {
-        addLog('以下日志设备路径为空: ' + missingPath.map(item => item.label).join('、'), 'warn');
-        showToast('请补全选中日志的设备路径');
-        return;
-      }
-
-      const button = document.querySelector('#exportBtn');
-      button.disabled = true;
-      addLog('正在连接本地导出服务…');
-      try {
-        if (window.location.protocol === 'file:') {
-          throw new Error('请通过 http://127.0.0.1:4173/preview.html 打开，网页才能调用 adb');
+    let offset = 0;
+    while (true) {
+      const pRes = await fetch(`/api/export_progress?job_id=${encodeURIComponent(state.exportJobId)}&offset=${offset}`);
+      const pData = await pRes.json();
+      if (!pRes.ok) throw new Error(pData.error || '获取导出进度失败');
+      (pData.events || []).forEach(ev => addLog(ev.message, ev.level || 'info', ev.replace_key || '', ev.progress || null));
+      offset = pData.next_offset || offset;
+      if (pData.status !== 'running') {
+        state.lastExportDir = pData.export_dir || '';
+        if (pData.status === 'cancelled') {
+          setStatus('已取消导出', 'err');
+        } else if (pData.status === 'done') {
+          setStatus('就绪');
+        } else {
+          throw new Error(pData.error || '导出失败');
         }
-        const response = await fetch('/api/export', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ save_path: savePath, logs: rows }),
-        });
-        const data = await response.json();
-        (data.events || []).forEach(event => addLog(event.message, event.level || ''));
-        if (!response.ok || data.error) {
-          throw new Error(data.error || '导出失败');
-        }
-        showToast('导出完成');
-      } catch (error) {
-        addLog('导出失败: ' + error.message, 'warn');
-        showToast('导出失败');
-      } finally {
-        button.disabled = false;
+        break;
       }
-    });
+      await new Promise(r => setTimeout(r, 350));
+    }
+  } catch (e) {
+    state.lastError = e.message;
+    addLog('导出失败: ' + e.message, 'error');
+    setStatus('导出失败', 'err');
+  } finally {
+    state.exporting = false;
+    state.exportJobId = null;
+    state.exportCancelling = false;
+    updateExportState();
+  }
+}
 
-    document.querySelector('#scheduleBtn').addEventListener('click', event => {
-      const button = event.currentTarget;
-      const active = button.classList.toggle('active');
-      button.textContent = active ? '停止定时' : '开始定时';
-      addLog(active ? '定时导出已启动，间隔: ' + document.querySelector('#interval').value + ' 分钟' : '定时导出已停止', active ? 'ok' : 'muted');
+/* ════════ 底部状态栏 ════════ */
+function setStatus(text, cls = '') {
+  $('#statusBar').className = 'statusbar ' + cls;
+  $('#statusText').textContent = text;
+}
+
+async function apiPost(url, payload) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  return { status: res.status, data };
+}
+
+function setBusy(b) {
+  state.exporting = b;   // 复用互斥标志：检测/导出/删除期间禁止并行任务
+  updateExportState();
+  $('#batchCheckBtn').disabled = b || state.checking;
+  updateTreeActionButtons();
+}
+
+function updateTreeActionButtons() {
+  const delBtn = $('#treeDeleteSelBtn');
+  const clrBtn = $('#treeClearSelBtn');
+  if (!delBtn) return;
+  const { items } = getTreeSelectionSummary();
+  const hasSel = items.length > 0;
+  const blocked = state.exporting || state.checking || !state.adbAvailable || !state.deviceConnected;
+  delBtn.disabled = !hasSel || blocked;
+  if (clrBtn) clrBtn.disabled = !hasSel || state.exporting;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+async function treeExportSelected() {
+  if (state.exporting || state.checking) return;
+  const lt = currentTypes().find(t => t.key === state.treeCtx);
+  if (!lt || !lt.device_path) return;
+  if (!state.adbAvailable || !state.deviceConnected) {
+    addLog('设备未连接，无法导出', 'error');
+    return;
+  }
+  const summary = getTreeSelectionSummary();
+  if (!summary.items.length) return;
+
+  const defaultSave = $('#savePath').value.trim() || state.config.save_path || '';
+  $('#expConfirmBody').innerHTML =
+    `日志源：<b>${esc(lt.label)}</b><br>` +
+    `已选内容：<b>${summary.files} 个文件 · ${summary.dirs} 个目录 · ${fmtSize(summary.bytes)}</b>`;
+  $('#expSavePath').value = defaultSave;
+
+  const savePath = await new Promise(resolve => {
+    $('#exportConfirmDialog').hidden = false;
+    const done = val => {
+      $('#exportConfirmDialog').hidden = true;
+      $('#expOkBtn').onclick = $('#expCancelBtn').onclick = $('#expDlgClose').onclick = null;
+      resolve(val);
+    };
+    $('#expOkBtn').onclick = () => done($('#expSavePath').value.trim());
+    $('#expCancelBtn').onclick = () => done(null);
+    $('#expDlgClose').onclick = () => done(null);
+  });
+  if (savePath === null) return;
+  if (!savePath) {
+    addLog('请先填写本地保存位置', 'warn');
+    return;
+  }
+
+  const lockedKey = lt.key;
+  const lockedRoot = lt.device_path.trim();
+  const lockedLabel = lt.label;
+  setBusy(true);
+  addLog(`开始精细化导出 ${lockedLabel}（${summary.files} 个文件, ${summary.dirs} 个目录, ${fmtSize(summary.bytes)}）→ ${savePath}`);
+  try {
+    const { status, data } = await apiPost('/api/export', {
+      save_path: savePath,
+      logs: [{
+        label: lockedLabel,
+        devicePath: lockedRoot,
+        pullType: lt.pull_type || 'tar',
+        key: lockedKey,
+        selectedItems: summary.items,
+      }],
     });
-  </script>
+    (data.events || []).forEach(ev => addLog(ev.message, ev.level || 'info'));
+    if (status !== 200 || data.error) {
+      addLog('精细化导出失败: ' + (data.error || '未知错误'), 'error');
+      return;
+    }
+    state.lastExportDir = data.export_dir || '';
+    addLog(`精细化导出完成 -> ${data.export_dir}`, 'success');
+  } catch (e) {
+    addLog('精细化导出异常: ' + e.message, 'error');
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function treeDeleteSelected() {
+  if (state.exporting || state.checking) return;
+  const lt = currentTypes().find(t => t.key === state.treeCtx);
+  if (!lt || !lt.device_path) return;
+  if (!state.adbAvailable || !state.deviceConnected) {
+    addLog('设备未连接，无法删除', 'error');
+    return;
+  }
+  const summary = getTreeSelectionSummary();
+  if (!summary.items.length) return;
+
+  const lockedKey = lt.key;
+  const lockedRoot = lt.device_path.trim();
+  const lockedLabel = lt.label;
+  const lockedProject = currentName();
+
+  let html = [
+    `项目：<b>${esc(lockedProject)}</b><br>`,
+    `日志：<b>${esc(lockedLabel)}</b> (${esc(lockedRoot)})<br>`,
+    `待操作：所选文件 <b>${summary.files}</b> 个 · 所选目录 <b>${summary.dirs}</b> 个（仅删除内部文件，保留全部文件夹）· 预计 <b>${fmtSize(summary.bytes)}</b><br>`,
+  ].join('');
+  if (summary.protectedCount > 0) {
+    html += `<span style="color:var(--warn);">其中包含约 ${summary.protectedCount} 个疑似写入中/时间未知/受保护文件，删除时将自动跳过保护。</span><br>`;
+  }
+  html += `<span style="color:var(--err);">删除操作不可恢复，请确认范围无误。</span>`;
+
+  const yes = await new Promise(resolve => {
+    $('#delConfirmBody').innerHTML = html;
+    $('#delConfirmDialog').hidden = false;
+    const done = v => {
+      $('#delConfirmDialog').hidden = true;
+      $('#delOkBtn').onclick = $('#delCancelBtn').onclick = $('#delDlgClose').onclick = null;
+      resolve(v);
+    };
+    $('#delOkBtn').onclick = () => done(true);
+    $('#delCancelBtn').onclick = () => done(false);
+    $('#delDlgClose').onclick = () => done(false);
+  });
+  if (!yes) return;
+
+  const delBanner = $('#treeDelBanner');
+  const delText = $('#treeDelText');
+  const delFill = $('#treeDelFill');
+  const delPct = $('#treeDelPct');
+  const setTreeDelProgress = (msg, pct, modeCls) => {
+    delBanner.hidden = false;
+    delBanner.style.display = 'flex';
+    delText.textContent = msg;
+    delText.style.color = modeCls === 'err' ? 'var(--err)' : (modeCls === 'done' ? 'var(--ok)' : 'var(--text)');
+    delFill.style.width = `${pct}%`;
+    delFill.className = 'console-prog-fill' + (modeCls === 'done' ? ' done' : (modeCls === 'est' ? ' est' : ''));
+    delFill.style.background = modeCls === 'err' ? 'var(--err)' : '';
+    delPct.textContent = modeCls === 'err' ? '失败' : `${Math.round(pct)}%`;
+  };
+
+  setBusy(true);
+  const delBtn = $('#treeDeleteSelBtn');
+  const prevBtnHtml = delBtn.innerHTML;
+  delBtn.disabled = true;
+  delBtn.textContent = '删除中…';
+  $('#treeClearSelBtn').disabled = true;
+  $('#treeFootClose').disabled = true;
+  setTreeDelProgress(`正在删除 ${lockedLabel} 所选文件（保留文件夹）…`, 25, 'est');
+  addLog(`开始安全删除 ${lockedLabel} 选中项…`, 'warn');
+  try {
+    const { status, data } = await apiPost('/api/delete_logs', {
+      mode: 'selected',
+      roots: [lockedRoot],
+      items: summary.items,
+    });
+    (data.events || []).forEach(ev => addLog(ev.message, ev.level || 'info'));
+    const skipped = data.skipped || [];
+    if (skipped.length) {
+      skipped.slice(0, 5).forEach(sk => addLog(`  跳过 ${sk.path}: ${sk.reason}`, 'warn'));
+      if (skipped.length > 5) addLog(`  … 另有 ${skipped.length - 5} 项受保护跳过`, 'warn');
+    }
+    if (status !== 200 || !data.ok) throw new Error(data.error || '删除失败');
+    const s = data.summary || {};
+    const doneMsg = `✓ 删除完成：已删除 ${s.files} 个文件` +
+                    (skipped.length ? `，跳过受保护 ${skipped.length} 项` : '') +
+                    (s.freed_bytes != null ? `，释放 ${fmtSize(s.freed_bytes)}` : '');
+    addLog(`删除任务完成: 文件 ${s.files} 个, 跳过 ${skipped.length} 项` +
+            (s.freed_bytes != null ? `, 释放 ${fmtSize(s.freed_bytes)}` : ''), 'success');
+    setTreeDelProgress('删除完成，正在刷新目录树…', 75, 'est');
+    // 清空当前日志选择并自动重新检测，刷新目录树与主界面统计
+    clearExportSelection(lockedKey, true);
+    state.treeIndeterminate = new Set();
+    await checkPath(lockedKey, { skipBusy: true });
+    const updated = state.scans[lockedRoot];
+    if (updated && updated.ok && !$('#treeDialog').hidden && state.treeCtx === lockedKey) {
+      treeData = updated;
+      renderTree();
+    }
+    setTreeDelProgress(doneMsg, 100, 'done');
+    addLog('删除后已自动刷新目录树与主界面统计', 'info');
+  } catch (e) {
+    setTreeDelProgress('✗ 删除失败: ' + e.message, 100, 'err');
+    addLog('删除失败: ' + e.message, 'error');
+  } finally {
+    delBtn.innerHTML = prevBtnHtml;
+    $('#treeFootClose').disabled = false;
+    setBusy(false);
+    updateTreeFooter();
+  }
+}
+
+/* ════════ 目录树弹窗（Tree Table + 虚拟滚动） ════════ */
+const TREE_ROW_H = 34;
+let treeData = null;
+let treeSearchText = '';
+let treeSortKey = 'name';
+let treeSelectedPath = '';
+let treeFlatRows = [];
+let treeScrollRaf = 0;
+
+const TREE_ICONS = {
+  chevronRight: '<svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>',
+  chevronDown:  '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+  folder:       '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>',
+  folderOpen:   '<svg viewBox="0 0 24 24"><path d="M6 14l1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.94 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>',
+  file:         '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>',
+  copy:         '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  statusOk:     '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 5-5.5"/></svg>',
+  statusWarn:   '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  statusErr:    '<svg viewBox="0 0 24 24"><path d="M12 3L2.5 20h19L12 3z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>',
+  info:         '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><circle cx="12" cy="8" r=".5" fill="currentColor"/></svg>',
+};
+
+function fmtTime(ts) {
+  if (!ts || ts < 86400 * 365) return '未知';
+  const d = new Date(ts * 1000);
+  if (Number.isNaN(d.getTime()) || d.getFullYear() <= 1970) return '未知';
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ` +
+         `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+let treeWorkingSel = {};
+let treeAllSelected = false;
+
+function initTreeWorkingSel() {
+  treeWorkingSel = {};
+  if (!treeData || !Array.isArray(treeData.tree)) return;
+  const saved = getExportSelection(state.treeCtx);
+  if (saved && saved.paths && Object.keys(saved.paths).length > 0) {
+    treeWorkingSel = { ...saved.paths };
+  } else {
+    // 默认全部勾选
+    const walkAll = nodes => {
+      for (const n of nodes) {
+        treeWorkingSel[n.path] = n.type === 'dir' ? 'dir' : 'file';
+        if (n.children && n.children.length) walkAll(n.children);
+      }
+    };
+    walkAll(treeData.tree);
+  }
+  recomputeTreeCheckStates();
+}
+
+function activeTreeSelMap() {
+  return treeWorkingSel;
+}
+
+function persistActiveTreeSel() {
+  if (!treeData) return;
+  const sk = selStorageKey(currentName(), state.treeCtx);
+  if (treeAllSelected || !Object.keys(treeWorkingSel).length) {
+    delete state.exportSelections[sk];
+  } else {
+    const summary = computeSummaryForTree(treeData.tree || [], treeWorkingSel);
+    state.exportSelections[sk] = {
+      paths: { ...treeWorkingSel },
+      items: summary.items,
+      files: summary.files,
+      dirs: summary.dirs,
+      bytes: summary.bytes,
+      invalidated: false,
+    };
+  }
+  saveExportSelections();
+  renderLogList();
+}
+
+function recomputeTreeCheckStates() {
+  state.treeIndeterminate = new Set();
+  const selMap = activeTreeSelMap();
+  if (!treeData || !Array.isArray(treeData.tree)) {
+    treeAllSelected = false;
+    return;
+  }
+  function visit(n) {
+    if (n.type !== 'dir' || !n.children || !n.children.length) {
+      return { checked: !!selMap[n.path], indet: false };
+    }
+    let allChecked = true;
+    let anyChecked = false;
+    for (const c of n.children) {
+      const r = visit(c);
+      if (!r.checked || r.indet) allChecked = false;
+      if (r.checked || r.indet) anyChecked = true;
+    }
+    if (allChecked) {
+      selMap[n.path] = 'dir';
+      return { checked: true, indet: false };
+    }
+    delete selMap[n.path];
+    if (anyChecked) {
+      state.treeIndeterminate.add(n.path);
+      return { checked: false, indet: true };
+    }
+    return { checked: false, indet: false };
+  }
+  let rootAll = treeData.tree.length > 0;
+  let rootAny = false;
+  for (const n of treeData.tree) {
+    const r = visit(n);
+    if (!r.checked || r.indet) rootAll = false;
+    if (r.checked || r.indet) rootAny = true;
+  }
+  treeAllSelected = rootAll;
+  const headCb = $('#treeSelectAllCb');
+  if (headCb) {
+    headCb.checked = rootAll;
+    headCb.indeterminate = !rootAll && rootAny;
+  }
+}
+
+function computeSummaryForTree(nodes, selMap) {
+  const items = [];
+  let files = 0, dirs = 0, bytes = 0, protectedCount = 0;
+  function countSubtree(node) {
+    if (node.type === 'dir') {
+      dirs++;
+      if (node.children) node.children.forEach(countSubtree);
+    } else {
+      files++;
+      bytes += node.size || 0;
+      if (node.recent || !node.mtime || node.perm_issue || node.type === 'link') protectedCount++;
+    }
+  }
+  function walk(list) {
+    for (const n of list) {
+      if (selMap[n.path]) {
+        items.push({ path: n.path, type: n.type === 'dir' ? 'dir' : 'file' });
+        countSubtree(n);
+      } else if (n.children && n.children.length) {
+        walk(n.children);
+      }
+    }
+  }
+  walk(nodes);
+  return { items, files, dirs, bytes, protectedCount };
+}
+
+function getTreeSelectionSummary() {
+  if (!treeData || !Array.isArray(treeData.tree)) {
+    return { items: [], files: 0, dirs: 0, bytes: 0, protectedCount: 0 };
+  }
+  return computeSummaryForTree(treeData.tree, activeTreeSelMap());
+}
+
+function updateTreeFooter() {
+  const foot = $('#treeFoot');
+  if (!treeData) { foot.replaceChildren(); return; }
+  const t = treeData.totals || { files: 0, dirs: 0, bytes: 0 };
+  const summary = getTreeSelectionSummary();
+  let line1 = `<div class="tree-foot-line">${TREE_ICONS.info}<span>${t.files.toLocaleString()} 个文件 · ${t.dirs.toLocaleString()} 个目录 · ${fmtSize(t.bytes)}</span>`;
+  if (treeAllSelected) {
+    line1 += `<span>|</span><span class="tree-foot-sel">导出范围：全部（已全选）</span>`;
+  } else if (summary.files > 0 || summary.dirs > 0) {
+    line1 += `<span>|</span><span class="tree-foot-sel">导出范围：已选择 ${summary.files} 个文件, ${summary.dirs} 个目录, 共 ${fmtSize(summary.bytes)}</span>`;
+  } else {
+    line1 += `<span>|</span><span>导出范围：未选择（保存时将按全部导出）</span>`;
+  }
+  line1 += `</div>`;
+  let html = line1;
+  if (!treeData.complete) {
+    html += `<div class="tree-foot-line"><span class="tree-foot-warn">部分目录无权限，检测结果可能不完整</span></div>`;
+  }
+  foot.innerHTML = html;
+  updateTreeActionButtons();
+}
+
+let treeLoadTimer = 0;
+
+function setTreeViewMode(mode) {
+  // mode: 'loading' | 'error' | 'tree'
+  const isTree = mode === 'tree';
+  $('#treeLoading').hidden = isTree;
+  $('#treeToolbar').hidden = !isTree;
+  $('#treeTableWrap').hidden = !isTree;
+  $('#treeHintBar').hidden = !isTree;
+  $('#treeFooter').hidden = !isTree;
+}
+
+function stopTreeLoadTimer() {
+  if (treeLoadTimer) { clearInterval(treeLoadTimer); treeLoadTimer = 0; }
+}
+
+function showTreeLoadingUI(lt, startedAt) {
+  setTreeViewMode('loading');
+  $('#treeSpinner').hidden = false;
+  $('#treeProgressTrack').hidden = false;
+  $('#treeLoadTitle').textContent = '正在检测日志目录…';
+  $('#treeLoadSub').textContent = '正在递归扫描文件及子目录，请稍候';
+  $('#treeLoadPath').textContent = lt.device_path;
+  $('#treeLoadStage').textContent = '正在通过 ADB 递归扫描目录结构…';
+  $('#treeLoadErr').hidden = true;
+  $('#treeCancelScanBtn').hidden = false;
+  $('#treeRetryScanBtn').hidden = true;
+  const tick = () => {
+    $('#treeLoadElapsed').textContent = ((Date.now() - startedAt) / 1000).toFixed(1) + ' s';
+  };
+  tick();
+  stopTreeLoadTimer();
+  treeLoadTimer = setInterval(tick, 100);
+}
+
+function showTreeErrorUI(lt, title, msg) {
+  stopTreeLoadTimer();
+  setTreeViewMode('error');
+  $('#treeSpinner').hidden = true;
+  $('#treeProgressTrack').hidden = true;
+  $('#treeLoadTitle').textContent = title;
+  $('#treeLoadSub').textContent = '未能获取到有效目录结构';
+  $('#treeLoadPath').textContent = lt.device_path;
+  $('#treeLoadStage').textContent = '检测已终止';
+  $('#treeLoadErr').textContent = msg || '请检查设备连接或路径权限后重试';
+  $('#treeLoadErr').hidden = false;
+  $('#treeCancelScanBtn').hidden = true;
+  $('#treeRetryScanBtn').hidden = false;
+}
+
+async function runTreeScan(lt) {
+  const inFlight = state.inFlightScans[lt.key];
+  const startedAt = inFlight ? inFlight.startedAt : Date.now();
+  showTreeLoadingUI(lt, startedAt);
+  const res = await checkPath(lt.key, { skipBusy: true });
+  stopTreeLoadTimer();
+  if ($('#treeDialog').hidden || state.treeCtx !== lt.key) return;
+  const updated = state.scans[lt.device_path];
+  if (updated && updated.ok && updated.exists) {
+    treeData = updated;
+    setTreeViewMode('tree');
+    initTreeWorkingSel();
+    $('#treeBody').scrollTop = 0;
+    renderTree();
+  } else if (res && res.cancelled) {
+    showTreeErrorUI(lt, '已取消检测', '您可以点击「重新检测」再次扫描该目录');
+  } else {
+    const errMsg = (updated && updated.error) || (res && res.error) || '路径不存在或设备不可访问';
+    showTreeErrorUI(lt, '目录检测失败', errMsg);
+  }
+}
+
+async function openTreeDialog(lt) {
+  if (!state.adbAvailable || !state.deviceConnected) {
+    addLog('设备未连接，无法查看详情', 'warn');
+    return;
+  }
+  if (!lt.device_path) {
+    addLog(`${lt.label}: 未设置设备路径`, 'warn');
+    return;
+  }
+  state.treeCtx = lt.key;
+  state.treeIndeterminate = new Set();
+  treeSelectedPath = '';
+  $('#treeTitle').textContent = lt.label + ' · 目录详情';
+  $('#treeSearch').value = treeSearchText = '';
+  $('#treeSort').value = treeSortKey = 'name';
+  const db = $('#treeDelBanner');
+  if (db) { db.hidden = true; db.style.display = 'none'; }
+  $('#treeDialog').hidden = false;
+
+  const cached = state.scans[lt.device_path];
+  const inFlight = state.inFlightScans[lt.key];
+  if (!inFlight && cached && cached.ok && cached.exists) {
+    treeData = cached;
+    setTreeViewMode('tree');
+    initTreeWorkingSel();
+    updateTreeFooter();
+    $('#treeBody').scrollTop = 0;
+    renderTree();
+    return;
+  }
+  await runTreeScan(lt);
+}
+function closeTreeDialog() {
+  stopTreeLoadTimer();
+  $('#treeDialog').hidden = true;
+}
+
+function sortNodes(nodes) {
+  const arr = [...nodes];
+  if (treeSortKey === 'size') {
+    arr.sort((a, b) => (b.size || 0) - (a.size || 0) || a.name.localeCompare(b.name));
+  } else if (treeSortKey === 'mtime') {
+    arr.sort((a, b) => (b.mtime || 0) - (a.mtime || 0) || a.name.localeCompare(b.name));
+  } else {
+    arr.sort((a, b) => {
+      if ((a.type === 'dir') !== (b.type === 'dir')) return a.type === 'dir' ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+  }
+  return arr;
+}
+
+function matchTree(node, kw) {
+  if (!kw) return true;
+  if (node.name.toLowerCase().includes(kw)) return true;
+  return (node.children || []).some(c => matchTree(c, kw));
+}
+
+function buildFlatRows(nodes, depth, kw, out) {
+  for (const n of sortNodes(nodes)) {
+    if (kw && !matchTree(n, kw)) continue;
+    const isDir = n.type === 'dir';
+    const hasChildren = isDir && Array.isArray(n.children) && n.children.length > 0;
+    const expanded = isDir && (kw ? true : !!state.treeState[n.path]);
+    out.push({ node: n, depth, hasChildren, expanded });
+    if (hasChildren && expanded) {
+      buildFlatRows(n.children, depth + 1, kw, out);
+    }
+  }
+}
+
+function renderTreeRow(item) {
+  const { node: n, depth, hasChildren, expanded } = item;
+  const isDir = n.type === 'dir';
+  const row = document.createElement('div');
+  row.className = 'tree-row' + (treeSelectedPath === n.path ? ' selected' : '');
+  row.dataset.path = n.path;
+
+  const selMap = activeTreeSelMap();
+  const cbWrap = document.createElement('span');
+  cbWrap.className = 'tcol-cb';
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.checked = !!selMap[n.path];
+  cb.indeterminate = state.treeIndeterminate.has(n.path);
+  cb.addEventListener('click', e => e.stopPropagation());
+  cb.addEventListener('change', e => {
+    setTreeSel(n, e.target.checked);
+    recomputeTreeCheckStates();
+    persistActiveTreeSel();
+    renderVirtualSlice();
+    updateTreeFooter();
+  });
+  cbWrap.appendChild(cb);
+  row.appendChild(cbWrap);
+
+  const nameCol = document.createElement('div');
+  nameCol.className = 'tcol-name';
+
+  if (depth > 0) {
+    const guides = document.createElement('span');
+    guides.className = 'tree-guides';
+    for (let i = 0; i < depth; i++) {
+      const g = document.createElement('span');
+      g.className = 'tree-guide';
+      guides.appendChild(g);
+    }
+    nameCol.appendChild(guides);
+  }
+
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'tree-toggle' + (hasChildren ? '' : ' leaf');
+  toggle.innerHTML = expanded ? TREE_ICONS.chevronDown : TREE_ICONS.chevronRight;
+  toggle.setAttribute('aria-label', expanded ? '折叠' : '展开');
+  toggle.addEventListener('click', e => {
+    e.stopPropagation();
+    state.treeState[n.path] = !expanded;
+    renderTree();
+  });
+  nameCol.appendChild(toggle);
+
+  const icon = document.createElement('span');
+  icon.className = 'tree-icon ' + (isDir ? ('dir' + (expanded ? ' open' : '')) : 'file');
+  icon.innerHTML = isDir ? (expanded ? TREE_ICONS.folderOpen : TREE_ICONS.folder) : TREE_ICONS.file;
+  nameCol.appendChild(icon);
+
+  const name = document.createElement('span');
+  name.className = 't-name' + (isDir ? ' dir' : '');
+  name.textContent = n.name + (isDir ? '/' : '');
+  name.title = n.path;
+  nameCol.appendChild(name);
+
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.className = 't-copy-btn';
+  copyBtn.title = '复制完整路径';
+  copyBtn.setAttribute('aria-label', '复制完整路径');
+  copyBtn.innerHTML = TREE_ICONS.copy;
+  copyBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    copyText(n.path, '路径');
+  });
+  nameCol.appendChild(copyBtn);
+  row.appendChild(nameCol);
+
+  const sizeCol = document.createElement('span');
+  sizeCol.className = 'tcol-size';
+  sizeCol.textContent = n.size != null ? fmtSize(n.size) : '—';
+  row.appendChild(sizeCol);
+
+  const timeCol = document.createElement('span');
+  timeCol.className = 'tcol-time';
+  const fullTime = fmtTime(n.mtime);
+  timeCol.textContent = fullTime;
+  if (fullTime !== '未知') timeCol.title = fullTime;
+  row.appendChild(timeCol);
+
+  const statusCol = document.createElement('span');
+  statusCol.className = 'tcol-status';
+  const st = document.createElement('span');
+  if (isDir) {
+    if (n.recent || (n.writing_count && n.writing_count > 0)) {
+      st.className = 't-status writing';
+      st.innerHTML = TREE_ICONS.statusWarn + '疑似写入中';
+    } else if (n.perm_issue) {
+      st.className = 't-status perm';
+      st.innerHTML = TREE_ICONS.statusErr + '权限异常';
+    } else if (selMap[n.path]) {
+      st.className = 't-status ok';
+      st.innerHTML = TREE_ICONS.statusOk + '可操作';
+    } else {
+      st.className = 't-status muted';
+      st.textContent = '—';
+    }
+  } else {
+    if (n.recent) {
+      st.className = 't-status writing';
+      st.innerHTML = TREE_ICONS.statusWarn + '疑似写入中';
+    } else if (n.perm_issue) {
+      st.className = 't-status perm';
+      st.innerHTML = TREE_ICONS.statusErr + '权限异常';
+    } else if (!n.mtime) {
+      st.className = 't-status unknown';
+      st.textContent = '状态未知';
+    } else {
+      st.className = 't-status ok';
+      st.innerHTML = TREE_ICONS.statusOk + '可操作';
+    }
+  }
+  statusCol.appendChild(st);
+  row.appendChild(statusCol);
+
+  row.addEventListener('click', () => {
+    treeSelectedPath = n.path;
+    if (isDir && hasChildren) {
+      state.treeState[n.path] = !expanded;
+      renderTree();
+    } else {
+      renderVirtualSlice();
+    }
+  });
+  return row;
+}
+
+function renderVirtualSlice() {
+  const scroller = $('#treeBody');
+  const vlist = $('#treeVList');
+  if (!scroller || !vlist) return;
+  const total = treeFlatRows.length;
+  if (!total) { vlist.replaceChildren(); return; }
+  const viewH = scroller.clientHeight || 460;
+  const top = scroller.scrollTop;
+  const overscan = 10;
+  const start = Math.max(0, Math.floor(top / TREE_ROW_H) - overscan);
+  const end = Math.min(total, Math.ceil((top + viewH) / TREE_ROW_H) + overscan);
+  vlist.style.transform = `translateY(${start * TREE_ROW_H}px)`;
+  const frag = document.createDocumentFragment();
+  for (let i = start; i < end; i++) {
+    frag.appendChild(renderTreeRow(treeFlatRows[i]));
+  }
+  vlist.replaceChildren(frag);
+}
+
+function renderTree() {
+  if (!treeData) return;
+  const kw = treeSearchText.trim().toLowerCase();
+  treeFlatRows = [];
+  buildFlatRows(treeData.tree || [], 0, kw, treeFlatRows);
+  const emptyEl = $('#treeEmpty');
+  const spacer = $('#treeVSpacer');
+  if (!treeFlatRows.length) {
+    spacer.hidden = true;
+    emptyEl.hidden = false;
+    $('#treeVList').replaceChildren();
+  } else {
+    spacer.hidden = false;
+    emptyEl.hidden = true;
+    spacer.style.height = (treeFlatRows.length * TREE_ROW_H) + 'px';
+    renderVirtualSlice();
+  }
+  updateTreeFooter();
+  updateToggleAllBtn();
+}
+
+function updateToggleAllBtn() {
+  const btn = $('#treeToggleAllBtn');
+  if (!btn || !treeData) return;
+  let allExpanded = true;
+  let hasDir = false;
+  const walk = nodes => {
+    for (const n of nodes) {
+      if (n.type === 'dir' && n.children && n.children.length) {
+        hasDir = true;
+        if (!state.treeState[n.path]) allExpanded = false;
+        walk(n.children);
+      }
+    }
+  };
+  walk(treeData.tree || []);
+  const expanded = hasDir && allExpanded;
+  btn.dataset.expanded = expanded ? '1' : '0';
+  btn.innerHTML = expanded
+    ? '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M9 14h6"/></svg><span>折叠全部</span>'
+    : '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M12 11v6M9 14h6"/></svg><span>展开全部</span>';
+}
+
+function setTreeSel(node, checked) {
+  const selMap = activeTreeSelMap();
+  if (checked) {
+    selMap[node.path] = node.type === 'dir' ? 'dir' : 'file';
+    if (node.type === 'dir' && node.children) {
+      const walk = list => list.forEach(c => {
+        selMap[c.path] = c.type === 'dir' ? 'dir' : 'file';
+        if (c.children) walk(c.children);
+      });
+      walk(node.children);
+    }
+  } else {
+    delete selMap[node.path];
+    if (node.type === 'dir' && node.children) {
+      const walk = list => list.forEach(c => {
+        delete selMap[c.path];
+        if (c.children) walk(c.children);
+      });
+      walk(node.children);
+    }
+    const parent = node.path.slice(0, node.path.lastIndexOf('/'));
+    delete selMap[parent];
+  }
+}
+
+$('#treeBody').addEventListener('scroll', () => {
+  if (treeScrollRaf) return;
+  treeScrollRaf = requestAnimationFrame(() => {
+    treeScrollRaf = 0;
+    renderVirtualSlice();
+  });
+});
+$('#treeRefreshBtn').addEventListener('click', async () => {
+  const key = state.treeCtx;
+  const lt = currentTypes().find(t => t.key === key);
+  if (!lt) return;
+  const btn = $('#treeRefreshBtn');
+  btn.disabled = true;
+  btn.classList.add('spinning');
+  try {
+    await checkPath(key);
+    const updated = state.scans[lt.device_path];
+    if (updated && updated.ok) {
+      treeData = updated;
+      renderTree();
+    }
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('spinning');
+  }
+});
+$('#treeSearch').addEventListener('input', e => {
+  treeSearchText = e.target.value;
+  $('#treeBody').scrollTop = 0;
+  renderTree();
+});
+$('#treeSort').addEventListener('change', e => {
+  treeSortKey = e.target.value;
+  $('#treeBody').scrollTop = 0;
+  renderTree();
+});
+$('#treeToggleAllBtn').addEventListener('click', () => {
+  if (!treeData) return;
+  const isExpanded = $('#treeToggleAllBtn').dataset.expanded === '1';
+  if (isExpanded) {
+    state.treeState = {};
+    $('#treeBody').scrollTop = 0;
+  } else {
+    const walk = nodes => nodes.forEach(n => {
+      if (n.type === 'dir') { state.treeState[n.path] = true; if (n.children) walk(n.children); }
+    });
+    walk(treeData.tree);
+  }
+  renderTree();
+});
+$('#treeDlgClose').addEventListener('click', closeTreeDialog);
+$('#treeFootClose').addEventListener('click', closeTreeDialog);
+$('#treeDialog').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeTreeDialog();
+});
+$('#treeSelectAllCb').addEventListener('change', e => {
+  if (!treeData || !Array.isArray(treeData.tree)) return;
+  const checked = e.target.checked;
+  treeData.tree.forEach(n => setTreeSel(n, checked));
+  recomputeTreeCheckStates();
+  persistActiveTreeSel();
+  renderVirtualSlice();
+  updateTreeFooter();
+});
+$('#treeClearSelBtn').addEventListener('click', () => {
+  treeWorkingSel = {};
+  recomputeTreeCheckStates();
+  persistActiveTreeSel();
+  renderVirtualSlice();
+  updateTreeFooter();
+});
+$('#treeCancelScanBtn').addEventListener('click', () => {
+  const task = state.inFlightScans[state.treeCtx];
+  if (task) {
+    task.aborted = true;
+    task.controller.abort();
+  }
+});
+$('#treeRetryScanBtn').addEventListener('click', () => {
+  const lt = currentTypes().find(t => t.key === state.treeCtx);
+  if (lt) runTreeScan(lt);
+});
+$('#treeDeleteSelBtn').addEventListener('click', treeDeleteSelected);
+
+/* ════════ Console 工具 ════════ */
+function clearRunLog() {
+  $('#runtime').replaceChildren();
+  logLineCount = 0;
+  $('#logCount').textContent = '';
+}
+function copyRunLog() {
+  const text = [...$('#runtime').querySelectorAll('.console-line')]
+    .map(el => el.textContent).join('\n');
+  copyText(text, '日志');
+}
+
+/* ════════ 事件绑定 & 启动 ════════ */
+function bindEvents() {
+  $('#runtime').addEventListener('scroll', e => {
+    const el = e.currentTarget;
+    autoScroll = el.scrollTop + el.clientHeight >= el.scrollHeight - 6;
+  });
+
+  $('#refreshBtn').addEventListener('click', async () => {
+    await refreshStatus();
+    addLog('设备状态已刷新');
+  });
+  $('#projectSelect').addEventListener('change', e => switchProject(e.target.value));
+  $('#manageProjectBtn').addEventListener('click', openProjManager);
+  $('#projDlgClose').addEventListener('click', closeProjDialog);
+  $('#projDialog').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeProjDialog();
+  });
+  $('#addProjectBtn').addEventListener('click', addProjectFlow);
+
+  $('#addLogBtn').addEventListener('click', () => openLogDialog('add'));
+  $('#selectAllCb').addEventListener('change', e => {
+    currentTypes().forEach(t => { t.enabled = e.target.checked; });
+    renderLogList();
+    updateExportState();
+    saveConfig();
+  });
+  $('#batchCheckBtn').addEventListener('click', batchCheck);
+  $('#logDlgClose').addEventListener('click', closeLogDialog);
+  $('#dlgCancelBtn').addEventListener('click', closeLogDialog);
+  $('#dlgSaveBtn').addEventListener('click', saveLogDialog);
+  $('#dlgCheckBtn').addEventListener('click', dialogCheckPath);
+  $('#logDialog').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeLogDialog();
+  });
+
+  $('#savePath').addEventListener('change', () => {
+    syncToConfig();
+    saveConfig();
+    updateExportState();
+  });
+  $('#browseBtn').addEventListener('click', async () => {
+    try {
+      const { status, data } = await apiPost('/api/pick_dir', { initial: $('#savePath').value || '' });
+      if (data.ok && data.path) {
+        $('#savePath').value = data.path;
+        syncToConfig();
+        saveConfig(true);
+        updateExportState();
+        return;
+      }
+      if (data.cancelled) return;
+      if (status < 500) return;
+    } catch {}
+    const fallback = await inputModal('保存位置', '本地保存目录（绝对路径）',
+                                      $('#savePath').value || '');
+    if (fallback !== null && fallback.trim()) {
+      $('#savePath').value = fallback.trim();
+      syncToConfig();
+      saveConfig(true);
+      updateExportState();
+    }
+  });
+  $('#exportBtn').addEventListener('click', manualExport);
+
+  $('#collapseLogBtn').addEventListener('click', e => {
+    const panel = $('#consolePanel');
+    const collapsed = panel.classList.toggle('collapsed');
+    e.currentTarget.querySelector('svg').style.transform = collapsed ? 'rotate(180deg)' : '';
+  });
+  $('#clearLogBtn').addEventListener('click', clearRunLog);
+  $('#copyLogBtn').addEventListener('click', copyRunLog);
+}
+
+(async function init() {
+  bindEvents();
+  await loadConfig();
+  $('#savePath').value = state.config.save_path || '';
+  if (state.config && state.config.cleanup_tar === undefined) {
+    state.config.cleanup_tar = true;
+  }
+  $('#cleanupTarSw').checked = state.config ? (state.config.cleanup_tar !== false) : true;
+  $('#cleanupTarSw').addEventListener('change', e => {
+    state.config.cleanup_tar = e.target.checked;
+    saveConfig(true);
+    addLog(`已${e.target.checked ? '开启' : '关闭'}导出后清理临时包`);
+  });
+  $('#exportSettingsBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    const pop = $('#exportSettingsPopover');
+    const open = pop.hidden;
+    pop.hidden = !open;
+    $('#exportSettingsBtn').classList.toggle('active', open);
+    $('#exportSettingsBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  document.addEventListener('click', e => {
+    const wrap = $('#exportSettingsWrap');
+    const pop = $('#exportSettingsPopover');
+    if (pop && !pop.hidden && wrap && !wrap.contains(e.target)) {
+      pop.hidden = true;
+      $('#exportSettingsBtn').classList.remove('active');
+      $('#exportSettingsBtn').setAttribute('aria-expanded', 'false');
+    }
+  });
+  if (state.config && state.config.compress_export === undefined) {
+    state.config.compress_export = true;
+  }
+  const updateCompressBtn = () => {
+    const on = state.config ? (state.config.compress_export !== false) : true;
+    const btn = $('#compressExportBtn');
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.title = on ? '压缩导出已开启（导出时打包为 .tar，点击关闭）' : '压缩导出未开启（直接拉取文件或目录，点击开启）';
+  };
+  updateCompressBtn();
+  $('#compressExportBtn').addEventListener('click', () => {
+    state.config.compress_export = !state.config.compress_export;
+    updateCompressBtn();
+    saveConfig(true);
+    addLog(`已${state.config.compress_export ? '开启' : '关闭'}压缩导出`);
+  });
+  renderProjects();
+  renderLogList();
+  const status = await refreshStatus();
+  if (!$('#savePath').value.trim() && status.default_save_path) {
+    $('#savePath').value = status.default_save_path;
+    syncToConfig();
+    saveConfig();
+    updateExportState();
+  }
+  addLog('就绪');
+  setStatus(state.deviceConnected ? '就绪' : '设备未连接',
+            state.deviceConnected ? '' : 'err');
+  updateExportState();
+  const dlg = new URLSearchParams(location.search).get('dialog');
+  if (dlg === 'log') openLogDialog('add');
+  if (dlg === 'proj') openProjManager();
+  const stress = parseInt(new URLSearchParams(location.search).get('stress') || '0', 10);
+  if (stress > 0) {
+    const box = $('#runtime');
+    const frag = document.createDocumentFragment();
+    for (let i = 1; i <= stress; i++) {
+      const line = document.createElement('div');
+      line.className = 'console-line';
+      line.innerHTML = `<span class="console-time">00:00:00</span>` +
+        `<span class="console-chip INFO">INFO</span>` +
+        `<span class="console-msg">压测日志 #${i}</span>`;
+      frag.appendChild(line);
+    }
+    box.appendChild(frag);
+    logLineCount = stress;
+    box.scrollTop = box.scrollHeight;
+  }
+})();
+</script>
 </body>
 </html>
